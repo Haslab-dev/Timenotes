@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   IconBook,
+  IconCalendar,
   IconChevronDown,
   IconChevronRight,
   IconCircleCheck,
@@ -270,11 +271,12 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
 
           <NavLink
             to="/issues"
+            end
             onClick={() => onNavigate?.()}
             className={({ isActive }) =>
               [
                 'flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-                isActive
+                isActive && !location.search.includes('view=calendar')
                   ? 'bg-secondary text-foreground font-medium'
                   : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
               ].join(' ')
@@ -289,6 +291,20 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                 {openIssuesCount}
               </span>
             )}
+          </NavLink>
+
+          <NavLink
+            to="/issues?view=calendar"
+            onClick={() => onNavigate?.()}
+            className={[
+              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+              location.pathname === '/issues' && location.search.includes('view=calendar')
+                ? 'bg-secondary text-foreground font-medium'
+                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+            ].join(' ')}
+          >
+            <IconCalendar className="h-4 w-4" stroke={1.75} />
+            <span>Calendar</span>
           </NavLink>
 
           <NavLink

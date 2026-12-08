@@ -12,7 +12,6 @@ import { NewNotePage } from '@/features/notes/routes/new-note-page'
 import { PublicNotePage } from '@/features/notes/routes/public-note-page'
 import { BooksLibraryPage } from '@/features/books/routes/books-library-page'
 import { BookEReaderPage } from '@/features/books/routes/book-ereader-page'
-import { TasksPage } from '@/features/tasks/routes/tasks-page'
 import { PublicBookPage } from '@/features/books/routes/public-book-page'
 import { TimesheetPage } from '@/features/timesheet/routes/timesheet-page'
 import { EditTimeEntryPage } from '@/features/timesheet/routes/edit-time-entry-page'
@@ -47,7 +46,7 @@ const router = createBrowserRouter([
       { path: 'notes/:id', element: <NotesPage /> },
       { path: 'notes/new', element: <NewNotePage /> },
       { path: 'notes/:id/edit', element: <EditNotePage /> },
-      { path: 'tasks', element: <TasksPage /> },
+      { path: 'tasks', element: <Navigate to="/issues?view=calendar" replace /> },
       { path: 'books', element: <BooksLibraryPage /> },
       { path: 'books/:id', element: <BookEReaderPage /> },
       { path: 'docs', element: <DocumentsWorkspacePage /> },

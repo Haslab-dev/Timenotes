@@ -56,7 +56,7 @@ describe('Remote MCP Server core', () => {
       id: 1,
       method: 'tools/call',
       params: {
-        name: 'create_issue',
+        name: 'timenotes_create_issue',
         arguments: { project_key: 'HAS', title: 'Should be denied' },
       },
     })
@@ -78,6 +78,8 @@ describe('Remote MCP Server core', () => {
     expect((init as { result: { protocolVersion: string } }).result.protocolVersion).toBe('2024-11-05')
 
     const tools = await handleMcpJsonRpc(env, token, { id: 2, method: 'tools/list' })
-    expect((tools as { result: { tools: unknown[] } }).result.tools.length).toBe(12)
+    const toolList = (tools as { result: { tools: Array<{ name: string }> } }).result.tools
+    expect(toolList.length).toBe(14)
+    expect(toolList.every((t) => t.name.startsWith('timenotes_'))).toBe(true)
   })
 })

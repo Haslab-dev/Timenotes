@@ -19,6 +19,7 @@ import {
   useUpdateIssue,
 } from '@/features/workspace/hooks/use-workspace'
 import { IssueDetailDrawer } from '../components/issue-detail-drawer'
+import { IssueCalendarView } from '../components/issue-calendar-view'
 import {
   ISSUE_STATUS_LABELS,
   ISSUE_TYPE_LABELS,
@@ -43,16 +44,23 @@ export function IssuesPage() {
 
   const initialProject = searchParams.get('project') || ''
   const initialOpen = searchParams.get('open') || null
+  const initialViewParam = searchParams.get('view')
+  const initialView: 'list' | 'board' | 'calendar' =
+    initialViewParam === 'board' || initialViewParam === 'calendar' ? initialViewParam : 'list'
 
   const [projectFilter, setProjectFilter] = useState<string>(initialProject)
   const [searchQuery, setSearchQuery] = useState('')
-  const [view, setView] = useState<'list' | 'board' | 'calendar'>('list')
+  const [view, setView] = useState<'list' | 'board' | 'calendar'>(initialView)
   const [selectedIssueKey, setSelectedIssueKey] = useState<string | null>(initialOpen)
   const [inlineDrafts, setInlineDrafts] = useState<Record<string, string>>({})
 
   useEffect(() => {
     const p = searchParams.get('project') || ''
     setProjectFilter(p)
+    const v = searchParams.get('view')
+    if (v === 'list' || v === 'board' || v === 'calendar') {
+      setView(v)
+    }
   }, [searchParams])
 
   const { data: rawIssues = [], isLoading } = useIssues(
@@ -86,17 +94,6 @@ export function IssuesPage() {
       grouped[issue.status]?.push(issue)
     }
     return grouped
-  }, [issues])
-
-  const issuesByDueDate = useMemo(() => {
-    const map = new Map<string, Issue[]>()
-    for (const issue of issues) {
-      const key = issue.dueDate || 'Unscheduled'
-      const arr = map.get(key) ?? []
-      arr.push(issue)
-      map.set(key, arr)
-    }
-    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b))
   }, [issues])
 
   const handleInlineCreate = async (status: IssueStatus) => {
@@ -346,34 +343,11 @@ export function IssuesPage() {
             ))}
           </div>
         ) : (
-          <div className="space-y-3">
-            {issuesByDueDate.map(([date, dayIssues]) => (
-              <div key={date} className="rounded-lg border border-border bg-card p-4 space-y-2">
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {date}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                  {dayIssues.map((issue) => (
-                    <div
-                      key={issue.id}
-                      onClick={() => setSelectedIssueKey(issue.issueKey)}
-                      className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-sm cursor-pointer hover:bg-secondary/40"
-                    >
-                      <span className="truncate">
-                        <span className="font-mono text-xs text-muted-foreground mr-2">
-                          {issue.issueKey}
-                        </span>
-                        {issue.title}
-                      </span>
-                      <Badge variant="outline" className="text-[10px]">
-                        {ISSUE_STATUS_LABELS[issue.status]}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <IssueCalendarView
+            issues={issues}
+            projects={projects}
+            onSelectIssue={(key) => setSelectedIssueKey(key)}
+          />
         )}
       </div>
 

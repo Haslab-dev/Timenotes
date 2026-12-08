@@ -340,7 +340,7 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
       const slug = makeSlug(body.title, id)
       const docKey = await allocateNextDocKey(env, user.id, body.projectId)
       const docType = body.docType ?? 'page'
-      let vis: 'private' | 'mcp_enabled' = 'private'
+      let vis: 'private' | 'mcp_enabled' = 'mcp_enabled'
       if (body.mcpVisibility) {
         vis = body.mcpVisibility === 'mcp_enabled' ? 'mcp_enabled' : 'private'
       } else if (body.parentId) {
@@ -356,7 +356,7 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
         )
           .bind(body.projectId, user.id)
           .first<{ mcp_visibility: 'private' | 'mcp_enabled' }>()
-        if (proj) vis = proj.mcp_visibility
+        vis = proj ? proj.mcp_visibility : 'private'
       }
       const content = body.content ?? ''
 
@@ -551,7 +551,7 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
 
       const id = crypto.randomUUID()
       const issueKey = await allocateNextIssueKey(env, user.id, body.projectId)
-      let vis: 'private' | 'mcp_enabled' = 'private'
+      let vis: 'private' | 'mcp_enabled' = 'mcp_enabled'
       if (body.mcpVisibility) {
         vis = body.mcpVisibility === 'mcp_enabled' ? 'mcp_enabled' : 'private'
       } else if (body.projectId) {
@@ -560,7 +560,7 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
         )
           .bind(body.projectId, user.id)
           .first<{ mcp_visibility: 'private' | 'mcp_enabled' }>()
-        if (proj) vis = proj.mcp_visibility
+        vis = proj ? proj.mcp_visibility : 'private'
       }
       const status = body.status ?? 'backlog'
       const completedAt = status === 'done' ? new Date().toISOString() : null
