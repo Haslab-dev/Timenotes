@@ -26,6 +26,7 @@ export const workspaceKeys = {
   mcpAuditLogs: ['workspace', 'mcp-audit-logs'] as const,
   comments: (entityType: 'issue' | 'document', entityId: string) =>
     ['workspace', 'comments', entityType, entityId] as const,
+  passwords: ['workspace', 'passwords'] as const,
 }
 
 export function useSpaceProjects() {
@@ -297,5 +298,46 @@ export function useDeleteComment() {
       workspaceApi.deleteComment(id),
     onSuccess: (_res, vars) =>
       qc.invalidateQueries({ queryKey: workspaceKeys.comments(vars.entityType, vars.entityId) }),
+  })
+}
+
+export function usePasswords() {
+  return useQuery({
+    queryKey: workspaceKeys.passwords,
+    queryFn: () => workspaceApi.listPasswords(),
+  })
+}
+
+export function useCreatePassword() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: workspaceApi.createPassword,
+    onSuccess: () => qc.invalidateQueries({ queryKey: workspaceKeys.passwords }),
+  })
+}
+
+export function useUpdatePassword() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...input
+    }: {
+      id: string
+      name?: string
+      url?: string
+      username?: string
+      password?: string
+      notes?: string
+    }) => workspaceApi.updatePassword(id, input),
+    onSuccess: () => qc.invalidateQueries({ queryKey: workspaceKeys.passwords }),
+  })
+}
+
+export function useDeletePassword() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: workspaceApi.deletePassword,
+    onSuccess: () => qc.invalidateQueries({ queryKey: workspaceKeys.passwords }),
   })
 }

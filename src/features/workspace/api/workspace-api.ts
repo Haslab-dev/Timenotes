@@ -13,6 +13,7 @@ import type {
   McpToken,
   McpTokenScope,
   McpVisibility,
+  PasswordEntry,
   SpaceProject,
   WorklogEntry,
   WorkspaceComment,
@@ -557,5 +558,88 @@ export const workspaceApi = {
 
   async deleteComment(id: string): Promise<void> {
     await d1Api.delete(`/comments/${id}`)
+  },
+
+  // Private Password Manager
+  async listPasswords(): Promise<PasswordEntry[]> {
+    const res = await d1Api.get<{
+      passwords: Array<{
+        id: string
+        userId: string
+        name: string
+        url?: string
+        username?: string
+        password: string
+        notes?: string
+        createdAt: string
+        updatedAt: string
+      }>
+    }>('/passwords')
+    return res.passwords.map((p) => ({
+      ...p,
+      createdAt: new Date(p.createdAt),
+      updatedAt: new Date(p.updatedAt),
+    }))
+  },
+
+  async createPassword(input: {
+    name: string
+    url?: string
+    username?: string
+    password: string
+    notes?: string
+  }): Promise<PasswordEntry> {
+    const res = await d1Api.post<{
+      password: {
+        id: string
+        userId: string
+        name: string
+        url?: string
+        username?: string
+        password: string
+        notes?: string
+        createdAt: string
+        updatedAt: string
+      }
+    }>('/passwords', input)
+    return {
+      ...res.password,
+      createdAt: new Date(res.password.createdAt),
+      updatedAt: new Date(res.password.updatedAt),
+    }
+  },
+
+  async updatePassword(
+    id: string,
+    input: {
+      name?: string
+      url?: string
+      username?: string
+      password?: string
+      notes?: string
+    }
+  ): Promise<PasswordEntry> {
+    const res = await d1Api.patch<{
+      password: {
+        id: string
+        userId: string
+        name: string
+        url?: string
+        username?: string
+        password: string
+        notes?: string
+        createdAt: string
+        updatedAt: string
+      }
+    }>(`/passwords/${id}`, input)
+    return {
+      ...res.password,
+      createdAt: new Date(res.password.createdAt),
+      updatedAt: new Date(res.password.updatedAt),
+    }
+  },
+
+  async deletePassword(id: string): Promise<void> {
+    await d1Api.delete(`/passwords/${id}`)
   },
 }

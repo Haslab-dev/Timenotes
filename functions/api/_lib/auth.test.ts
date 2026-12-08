@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
+  decryptSecret,
+  encryptSecret,
   generateMcpToken,
   hashPassword,
   sha256Hex,
@@ -37,5 +39,13 @@ describe('Workers WebCrypto auth utilities', () => {
     const h2 = await sha256Hex(rawToken)
     expect(h1).toBe(h2)
     expect(h1.length).toBe(64)
+  })
+
+  test('encryptSecret & decryptSecret round-trip and reject wrong key', async () => {
+    const encrypted = await encryptSecret('my-db-pass-123!', 'secret-key-1')
+    expect(encrypted.startsWith('v1$')).toBe(true)
+    expect(encrypted).not.toContain('my-db-pass-123!')
+    expect(await decryptSecret(encrypted, 'secret-key-1')).toBe('my-db-pass-123!')
+    await expect(decryptSecret(encrypted, 'wrong-key')).rejects.toThrow()
   })
 })

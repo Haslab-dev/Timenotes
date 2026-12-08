@@ -141,6 +141,18 @@ export interface WorkspaceComment {
   updatedAt: Date
 }
 
+export interface PasswordEntry {
+  id: string
+  userId: string
+  name: string
+  url?: string
+  username?: string
+  password: string
+  notes?: string
+  createdAt: Date
+  updatedAt: Date
+}
+
 export interface HybridSearchResult {
   entityType: 'document' | 'issue'
   id: string

@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs'
 import {
+  decryptSecret,
+  encryptSecret,
   generateMcpToken,
   hashPassword,
   sha256Hex,
@@ -964,6 +966,185 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
     if (path.startsWith('/comments/') && method === 'DELETE') {
       const id = path.slice('/comments/'.length)
       await env.DB.prepare(`DELETE FROM comments WHERE id = ? AND user_id = ?`)
+        .bind(id, user.id)
+        .run()
+      return json({ ok: true })
+    }
+
+    // Private Password Manager (AES-GCM encrypted, never indexed or exposed to MCP)
+    if (path === '/passwords' && method === 'GET') {
+      const vaultKey = `${getAuthSecret(env)}:${user.id}`
+      const rows = await env.DB.prepare(
+        `SELECT id, user_id, name, url, username, password_encrypted, notes, created_at, updated_at
+         FROM password_entries WHERE user_id = ? ORDER BY updated_at DESC`
+      )
+        .bind(user.id)
+        .all<{
+          id: string
+          user_id: string
+          name: string
+          url: string | null
+          username: string | null
+          password_encrypted: string
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }>()
+
+      const passwords = await Promise.all(
+        rows.results.map(async (r) => ({
+          id: r.id,
+          userId: r.user_id,
+          name: r.name,
+          url: r.url ?? undefined,
+          username: r.username ?? undefined,
+          password: await decryptSecret(r.password_encrypted, vaultKey).catch(() => ''),
+          notes: r.notes ?? undefined,
+          createdAt: r.created_at,
+          updatedAt: r.updated_at,
+        }))
+      )
+      return json({ passwords })
+    }
+
+    if (path === '/passwords' && method === 'POST') {
+      const body = await readJsonBody<{
+        name: string
+        url?: string
+        username?: string
+        password: string
+        notes?: string
+      }>(request)
+
+      if (!body.name?.trim() || !body.password) {
+        return errorJson('Name and password are required', 400)
+      }
+
+      const id = crypto.randomUUID()
+      const vaultKey = `${getAuthSecret(env)}:${user.id}`
+      const encrypted = await encryptSecret(body.password, vaultKey)
+
+      await env.DB.prepare(
+        `INSERT INTO password_entries (id, user_id, name, url, username, password_encrypted, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+        .bind(
+          id,
+          user.id,
+          body.name.trim(),
+          body.url?.trim() || null,
+          body.username?.trim() || null,
+          encrypted,
+          body.notes?.trim() || null
+        )
+        .run()
+
+      const created = await env.DB.prepare(
+        `SELECT id, user_id, name, url, username, notes, created_at, updated_at FROM password_entries WHERE id = ?`
+      )
+        .bind(id)
+        .first<{
+          id: string
+          user_id: string
+          name: string
+          url: string | null
+          username: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }>()
+
+      return json(
+        {
+          password: {
+            id: created!.id,
+            userId: created!.user_id,
+            name: created!.name,
+            url: created!.url ?? undefined,
+            username: created!.username ?? undefined,
+            password: body.password,
+            notes: created!.notes ?? undefined,
+            createdAt: created!.created_at,
+            updatedAt: created!.updated_at,
+          },
+        },
+        201
+      )
+    }
+
+    if (path.startsWith('/passwords/') && method === 'PATCH') {
+      const id = path.slice('/passwords/'.length)
+      const body = await readJsonBody<{
+        name?: string
+        url?: string
+        username?: string
+        password?: string
+        notes?: string
+      }>(request)
+
+      const vaultKey = `${getAuthSecret(env)}:${user.id}`
+      const nextEncrypted =
+        body.password !== undefined && body.password !== ''
+          ? await encryptSecret(body.password, vaultKey)
+          : null
+
+      await env.DB.prepare(
+        `UPDATE password_entries
+         SET name = COALESCE(?, name),
+             url = COALESCE(?, url),
+             username = COALESCE(?, username),
+             password_encrypted = COALESCE(?, password_encrypted),
+             notes = COALESCE(?, notes),
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ? AND user_id = ?`
+      )
+        .bind(
+          body.name?.trim() ?? null,
+          body.url === undefined ? null : body.url.trim() || null,
+          body.username === undefined ? null : body.username.trim() || null,
+          nextEncrypted,
+          body.notes === undefined ? null : body.notes.trim() || null,
+          id,
+          user.id
+        )
+        .run()
+
+      const row = await env.DB.prepare(
+        `SELECT id, user_id, name, url, username, password_encrypted, notes, created_at, updated_at
+         FROM password_entries WHERE id = ? AND user_id = ?`
+      )
+        .bind(id, user.id)
+        .first<{
+          id: string
+          user_id: string
+          name: string
+          url: string | null
+          username: string | null
+          password_encrypted: string
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }>()
+
+      if (!row) return errorJson('Password entry not found', 404)
+      return json({
+        password: {
+          id: row.id,
+          userId: row.user_id,
+          name: row.name,
+          url: row.url ?? undefined,
+          username: row.username ?? undefined,
+          password: await decryptSecret(row.password_encrypted, vaultKey).catch(() => ''),
+          notes: row.notes ?? undefined,
+          createdAt: row.created_at,
+          updatedAt: row.updated_at,
+        },
+      })
+    }
+
+    if (path.startsWith('/passwords/') && method === 'DELETE') {
+      const id = path.slice('/passwords/'.length)
+      await env.DB.prepare(`DELETE FROM password_entries WHERE id = ? AND user_id = ?`)
         .bind(id, user.id)
         .run()
       return json({ ok: true })

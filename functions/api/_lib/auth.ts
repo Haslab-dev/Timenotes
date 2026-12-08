@@ -126,3 +126,38 @@ export function generateMcpToken(): { rawToken: string; prefix: string } {
   const rawToken = `tn_mcp_${toBase64Url(randomBytes)}`
   return { rawToken, prefix: rawToken.slice(0, 14) }
 }
+
+async function deriveAesGcmKey(secret: string): Promise<CryptoKey> {
+  const keyHash = await crypto.subtle.digest('SHA-256', textEncoder.encode(secret))
+  return crypto.subtle.importKey('raw', keyHash, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt'])
+}
+
+export async function encryptSecret(plaintext: string, secret: string): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const key = await deriveAesGcmKey(secret)
+  const cipher = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    key,
+    textEncoder.encode(plaintext)
+  )
+  return `v1$${toBase64Url(iv)}$${toBase64Url(new Uint8Array(cipher))}`
+}
+
+export async function decryptSecret(stored: string, secret: string): Promise<string> {
+  if (!stored.startsWith('v1$')) {
+    return stored
+  }
+  const parts = stored.split('$')
+  if (parts.length !== 3) {
+    throw new Error('Invalid encrypted secret format')
+  }
+  const iv = fromBase64Url(parts[1])
+  const cipher = fromBase64Url(parts[2])
+  const key = await deriveAesGcmKey(secret)
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: iv as BufferSource },
+    key,
+    cipher as BufferSource
+  )
+  return textDecoder.decode(plain)
+}

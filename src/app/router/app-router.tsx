@@ -21,6 +21,7 @@ import { ProtectedRoute } from '@/features/auth/components/protected-route'
 import { DocumentsWorkspacePage } from '@/features/documents/routes/documents-workspace-page'
 import { IssuesPage } from '@/features/issues/routes/issues-page'
 import { McpSettingsPage } from '@/features/mcp-settings/routes/mcp-settings-page'
+import { PasswordManagerPage } from '@/features/passwords/routes/password-manager-page'
 
 const router = createBrowserRouter([
   {
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
       { path: 'docs', element: <DocumentsWorkspacePage /> },
       { path: 'docs/:id', element: <DocumentsWorkspacePage /> },
       { path: 'issues', element: <IssuesPage /> },
+      { path: 'passwords', element: <PasswordManagerPage /> },
       { path: 'settings/mcp', element: <McpSettingsPage /> },
       { path: 'vault', element: <Navigate to="/docs" replace /> },
       { path: 'vault/:id', element: <Navigate to="/docs" replace /> },

@@ -238,6 +238,22 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE INDEX IF NOT EXISTS idx_comments_entity ON comments(entity_type, entity_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_comments_user_id ON comments(user_id);
 
+-- 8c. Private Password Manager (never exposed to FTS5, Vectorize, or MCP)
+CREATE TABLE IF NOT EXISTS password_entries (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    url TEXT,
+    username TEXT,
+    password_encrypted TEXT NOT NULL,
+    notes TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_password_entries_user_id ON password_entries(user_id, updated_at);
+
 -- 9. Semantic Vector Sync Tracking
 CREATE TABLE IF NOT EXISTS vector_sync_status (
     entity_type TEXT NOT NULL CHECK (entity_type IN ('document', 'issue')),

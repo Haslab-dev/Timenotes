@@ -9,6 +9,7 @@ import {
   IconFolder,
   IconLayoutDashboard,
   IconLayoutSidebarLeftCollapse,
+  IconLock,
   IconPlayerPlay,
   IconPlugConnected,
   IconPlus,
@@ -274,6 +275,7 @@ export function Sidebar({
             { to: '/projects', label: 'Projects', icon: IconFolder },
             { to: '/books', label: 'Books', icon: IconBook },
             { to: '/docs', label: 'Docs', icon: IconFileText },
+            { to: '/passwords', label: 'Passwords', icon: IconLock },
             { to: '/settings/mcp', label: 'Connect AI', icon: IconPlugConnected },
           ].map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -431,6 +433,22 @@ export function Sidebar({
           >
             <IconFolder className="h-4 w-4" stroke={1.75} />
             <span>Projects</span>
+          </NavLink>
+
+          <NavLink
+            to="/passwords"
+            onClick={() => onNavigate?.()}
+            className={({ isActive }) =>
+              [
+                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+                isActive
+                  ? 'bg-secondary text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+              ].join(' ')
+            }
+          >
+            <IconLock className="h-4 w-4" stroke={1.75} />
+            <span>Passwords</span>
           </NavLink>
 
           <NavLink
