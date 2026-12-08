@@ -23,6 +23,7 @@ export interface SpaceProject {
   color: string
   issueCounter: number
   docCounter: number
+  sortOrder?: number
   mcpVisibility: McpVisibility
   createdAt: Date
   updatedAt: Date

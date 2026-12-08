@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import {
   IconClock,
   IconFileText,
@@ -91,7 +94,7 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
     setSelectedDocId('')
   }
 
-  return (
+  return createPortal(
     <div
       onClick={onClose}
       className="fixed inset-0 z-50 flex justify-end bg-foreground/20 backdrop-blur-xs"
@@ -145,13 +148,15 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
         {isLoading || !issue ? (
           <div className="p-6 text-sm text-muted-foreground">Loading issue…</div>
         ) : (
-          <div className="flex-1 grid grid-cols-1 lg:grid-cols-[1fr_290px] min-h-0 overflow-hidden">
+          <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[1fr_300px] min-h-0 overflow-y-auto lg:overflow-hidden">
             {/* Left Main Column */}
-            <div className="overflow-y-auto p-6 space-y-6">
-              <h2 className="text-2xl font-bold tracking-tight text-foreground">{issue.title}</h2>
+            <div className="lg:overflow-y-auto p-4 sm:p-6 space-y-5 sm:space-y-6">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                {issue.title}
+              </h2>
 
-              {/* 2-Column Metadata Grid (Reference Image 3) */}
-              <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs border-y border-border py-4">
+              {/* Responsive Metadata Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-xs border-y border-border py-3.5 sm:py-4">
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Status</span>
                   <select
@@ -225,6 +230,16 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                     {activeTimer ? 'Running' : 'Start Timer'}
                   </Button>
                 </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Created</span>
+                  <span className="text-foreground/80">{issue.createdAt.toLocaleString()}</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Updated</span>
+                  <span className="text-foreground/80">{issue.updatedAt.toLocaleString()}</span>
+                </div>
               </div>
 
               {/* Description */}
@@ -232,9 +247,13 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                 <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                   Description
                 </div>
-                <div className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90">
-                  {issue.description || 'No description provided.'}
-                </div>
+                {issue.description ? (
+                  <div className="prose prose-sm max-w-none dark:prose-invert text-foreground/90 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:bg-secondary">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{issue.description}</ReactMarkdown>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No description provided.</p>
+                )}
               </div>
 
               {/* Mentioned in / Linked Knowledge Docs */}
@@ -293,8 +312,8 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
               </div>
             </div>
 
-            {/* Right Activity & Worklog Feed (Reference Image 3) */}
-            <aside className="border-t lg:border-t-0 lg:border-l border-border bg-background/40 p-5 flex flex-col gap-4 overflow-y-auto">
+            {/* Right Activity & Worklog Feed */}
+            <aside className="border-t lg:border-t-0 lg:border-l border-border bg-background/40 p-4 sm:p-5 flex flex-col gap-4 lg:overflow-y-auto shrink-0">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Activity & Worklog
@@ -319,14 +338,14 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                       min={1}
                       value={workMinutes}
                       onChange={(e) => setWorkMinutes(e.target.value)}
-                      className="w-20 h-7 rounded border border-border bg-background px-2 text-xs"
+                      className="w-16 shrink-0 h-7 rounded border border-border bg-background px-2 text-xs"
                       placeholder="Min"
                     />
                     <input
                       type="text"
                       value={workNote}
                       onChange={(e) => setWorkNote(e.target.value)}
-                      className="flex-1 h-7 rounded border border-border bg-background px-2 text-xs"
+                      className="min-w-0 flex-1 h-7 rounded border border-border bg-background px-2 text-xs"
                       placeholder="Work note…"
                     />
                   </div>
@@ -370,6 +389,7 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

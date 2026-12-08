@@ -1,14 +1,12 @@
+import { useParams } from 'react-router'
 import { TimesheetList } from '../components/timesheet-list'
-import { useParams, Navigate } from 'react-router'
-import { useIsMobile } from '@/lib/hooks/use-mobile'
+import { TimeEntryDetailPage } from './time-entry-detail-page'
 
 export function TimesheetPage() {
   const { id } = useParams()
-  const isMobile = useIsMobile()
 
-  // On mobile, clean path /timesheet/:id should redirect to edit page
-  if (isMobile && id) {
-    return <Navigate to={`/timesheet/${id}/edit`} replace />
+  if (id) {
+    return <TimeEntryDetailPage />
   }
 
   return <TimesheetList />

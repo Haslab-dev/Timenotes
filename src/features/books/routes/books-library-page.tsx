@@ -154,8 +154,11 @@ export function BooksLibraryPage() {
                     </h2>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/60">
-                    <span>Updated {book.updatedAt.toLocaleDateString()}</span>
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/60">
+                    <span>
+                      {book.createdAt.toLocaleDateString()} · Upd{' '}
+                      {book.updatedAt.toLocaleDateString()}
+                    </span>
                     <span className="inline-flex items-center font-medium text-primary">
                       Read
                       <IconChevronRight className="h-3.5 w-3.5 ml-0.5" />

@@ -21,16 +21,17 @@ import {
   useUpdateDocument,
 } from '@/features/workspace/hooks/use-workspace'
 import { NotionDocEditor } from '@/features/documents/components/notion-doc-editor'
-import { CommentsSection } from '@/features/workspace/components/comments-section'
 import { estimateReadingMinutes, extractReadableMarkdown } from '../utils/blocks-to-markdown'
 
 type ReaderTheme = 'paper' | 'sepia' | 'light' | 'dark'
 type ReaderFont = 'serif' | 'sans'
+type ReaderMode = 'scroll' | 'paged'
 
 interface ReaderPrefs {
   theme: ReaderTheme
   font: ReaderFont
   fontSize: number
+  mode: ReaderMode
 }
 
 const THEME_STYLES: Record<ReaderTheme, { bg: string; page: string; text: string; label: string }> =
@@ -66,11 +67,19 @@ const PREFS_KEY = 'timenotes_ereader_prefs'
 function loadPrefs(): ReaderPrefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY)
-    if (raw) return JSON.parse(raw) as ReaderPrefs
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<ReaderPrefs>
+      return {
+        theme: parsed.theme ?? 'paper',
+        font: parsed.font ?? 'serif',
+        fontSize: parsed.fontSize ?? 18,
+        mode: parsed.mode ?? 'scroll',
+      }
+    }
   } catch {
     // ignore
   }
-  return { theme: 'paper', font: 'serif', fontSize: 18 }
+  return { theme: 'paper', font: 'serif', fontSize: 18, mode: 'scroll' }
 }
 
 export function BookEReaderPage() {
@@ -95,6 +104,7 @@ export function BookEReaderPage() {
 
   const isDirtyRef = useRef(false)
   const autoSaveTimerRef = useRef<number | null>(null)
+  const chapterRefs = useRef<Record<number, HTMLElement | null>>({})
   const latestDraftRef = useRef<{
     chapterId: string
     title: string
@@ -139,9 +149,9 @@ export function BookEReaderPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentChapter?.id])
 
-  // Keyboard chapter navigation in Read mode
+  // Keyboard chapter navigation in Paged Read mode
   useEffect(() => {
-    if (isEditing) return
+    if (isEditing || prefs.mode !== 'paged') return
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
       if (e.key === 'ArrowRight' && safeIdx < chapters.length - 1) {
@@ -154,12 +164,17 @@ export function BookEReaderPage() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [isEditing, safeIdx, chapters.length])
+  }, [isEditing, prefs.mode, safeIdx, chapters.length])
 
   const readableMarkdown = useMemo(() => {
     if (!currentChapter) return ''
     return extractReadableMarkdown(currentChapter.content, currentChapter.blocksJson)
   }, [currentChapter])
+
+  const chapterMarkdowns = useMemo(
+    () => chapters.map((ch) => extractReadableMarkdown(ch.content, ch.blocksJson)),
+    [chapters]
+  )
 
   const readMinutes = useMemo(() => estimateReadingMinutes(readableMarkdown), [readableMarkdown])
 
@@ -205,9 +220,15 @@ export function BookEReaderPage() {
       await flushPendingSave()
       setActiveChapterIdx(nextIdx)
       if (exitEdit) setIsEditing(false)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (prefs.mode === 'scroll') {
+        window.setTimeout(() => {
+          chapterRefs.current[nextIdx]?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 50)
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     },
-    [flushPendingSave]
+    [flushPendingSave, prefs.mode]
   )
 
   const handleEditorChange = useCallback(
@@ -266,7 +287,12 @@ export function BookEReaderPage() {
   }
 
   const theme = THEME_STYLES[prefs.theme]
-  const progressPct = chapters.length > 0 ? ((safeIdx + 1) / chapters.length) * 100 : 100
+  const progressPct =
+    prefs.mode === 'scroll'
+      ? 100
+      : chapters.length > 0
+        ? ((safeIdx + 1) / chapters.length) * 100
+        : 100
 
   return (
     <div
@@ -317,7 +343,7 @@ export function BookEReaderPage() {
             type="button"
             onClick={() => setShowAppearance((s) => !s)}
             className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-medium hover:bg-black/5 dark:hover:bg-white/10"
-            title="Reader Typography & Theme"
+            title="Reader Typography, Mode & Theme"
           >
             <IconTypography className="h-4 w-4" />
             <span className="hidden sm:inline">Aa</span>
@@ -345,9 +371,37 @@ export function BookEReaderPage() {
             </button>
           )}
 
-          {/* Appearance Popover */}
+          {/* Appearance & Reading Mode Popover */}
           {showAppearance && (
             <div className="absolute right-0 top-10 w-64 rounded-xl border border-border bg-card text-foreground shadow-xl p-4 space-y-4 z-30">
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Reading Mode
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      ['scroll', 'Continuous Scroll'],
+                      ['paged', 'Per Chapter'],
+                    ] as const
+                  ).map(([m, label]) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPrefs((p) => ({ ...p, mode: m }))}
+                      className={[
+                        'py-1.5 rounded-md text-[11px] border',
+                        prefs.mode === m
+                          ? 'border-primary bg-primary/10 font-semibold'
+                          : 'border-border',
+                      ].join(' ')}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   Paper Theme
@@ -431,112 +485,189 @@ export function BookEReaderPage() {
         <article
           className={`w-full max-w-2xl rounded-2xl border shadow-sm px-6 sm:px-14 py-8 sm:py-14 flex flex-col justify-between gap-10 ${theme.page}`}
         >
-          {currentChapter ? (
+          {isEditing && currentChapter ? (
             <div className="space-y-6">
               <div className="space-y-2 border-b border-current/10 pb-5">
-                <div className="flex items-center justify-between text-xs opacity-60 font-sans">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-60 font-sans">
                   <span>
                     {currentChapter.docKey ? `${currentChapter.docKey} · ` : ''}
                     Chapter {safeIdx + 1} of {chapters.length}
                   </span>
-                  <span>{readMinutes} min read</span>
+                  <span>
+                    Created {currentChapter.createdAt.toLocaleDateString()} · Updated{' '}
+                    {currentChapter.updatedAt.toLocaleDateString()}
+                  </span>
                 </div>
 
-                {isEditing ? (
-                  <input
-                    value={draftTitle}
-                    onChange={(e) => {
-                      const nextTitle = e.target.value
-                      setDraftTitle(nextTitle)
-                      if (currentChapter) {
-                        latestDraftRef.current = {
-                          chapterId: currentChapter.id,
-                          title: nextTitle,
-                          content: latestDraftRef.current?.content ?? draftContent,
-                          blocksJson: latestDraftRef.current?.blocksJson ?? draftBlocksJson,
-                        }
-                        scheduleAutoSave()
-                      }
-                    }}
-                    className="w-full text-2xl sm:text-3xl font-bold bg-transparent outline-none"
-                  />
-                ) : (
-                  <h1
-                    className={[
-                      'text-2xl sm:text-3xl font-bold tracking-tight leading-snug',
-                      prefs.font === 'serif' ? 'font-serif' : 'font-sans',
-                    ].join(' ')}
-                  >
-                    {currentChapter.title}
-                  </h1>
-                )}
+                <input
+                  value={draftTitle}
+                  onChange={(e) => {
+                    const nextTitle = e.target.value
+                    setDraftTitle(nextTitle)
+                    latestDraftRef.current = {
+                      chapterId: currentChapter.id,
+                      title: nextTitle,
+                      content: latestDraftRef.current?.content ?? draftContent,
+                      blocksJson: latestDraftRef.current?.blocksJson ?? draftBlocksJson,
+                    }
+                    scheduleAutoSave()
+                  }}
+                  className="w-full text-2xl sm:text-3xl font-bold bg-transparent outline-none"
+                />
               </div>
 
-              {isEditing ? (
-                <div className="text-foreground bg-white rounded-lg p-3">
-                  <NotionDocEditor
-                    docId={currentChapter.id}
-                    initialBlocksJson={currentChapter.blocksJson}
-                    initialMarkdown={readableMarkdown}
-                    onChange={handleEditorChange}
-                  />
+              <div className="text-foreground bg-white rounded-lg p-3">
+                <NotionDocEditor
+                  docId={currentChapter.id}
+                  initialBlocksJson={currentChapter.blocksJson}
+                  initialMarkdown={readableMarkdown}
+                  onChange={handleEditorChange}
+                />
+              </div>
+            </div>
+          ) : prefs.mode === 'scroll' ? (
+            /* Continuous Scroll Mode (Default) */
+            <div className="space-y-14">
+              {chapters.map((ch, idx) => {
+                const md = chapterMarkdowns[idx] || ''
+                const mins = estimateReadingMinutes(md)
+                return (
+                  <section
+                    key={ch.id}
+                    ref={(el) => {
+                      chapterRefs.current[idx] = el
+                    }}
+                    className="space-y-6 scroll-mt-28 border-b border-current/10 pb-12 last:border-b-0 last:pb-0"
+                  >
+                    <div className="space-y-2 border-b border-current/10 pb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-60 font-sans">
+                        <span>
+                          {ch.docKey ? `${ch.docKey} · ` : ''}
+                          Chapter {idx + 1} of {chapters.length}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span>
+                            {mins} min read · Created {ch.createdAt.toLocaleDateString()} · Updated{' '}
+                            {ch.updatedAt.toLocaleDateString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveChapterIdx(idx)
+                              setIsEditing(true)
+                            }}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10"
+                            title="Edit this chapter"
+                          >
+                            <IconEdit className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h1
+                        className={[
+                          'text-2xl sm:text-3xl font-bold tracking-tight leading-snug',
+                          prefs.font === 'serif' ? 'font-serif' : 'font-sans',
+                        ].join(' ')}
+                      >
+                        {ch.title}
+                      </h1>
+                    </div>
+
+                    <div
+                      style={{ fontSize: `${prefs.fontSize}px`, lineHeight: 1.75 }}
+                      className={[
+                        'prose max-w-none prose-headings:tracking-tight prose-p:my-4 prose-img:rounded-lg',
+                        prefs.theme === 'dark' ? 'prose-invert' : '',
+                        prefs.font === 'serif' ? 'font-serif' : 'font-sans',
+                      ].join(' ')}
+                    >
+                      {md.trim() ? (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{md}</ReactMarkdown>
+                      ) : (
+                        <p className="opacity-50 italic text-base">
+                          This chapter is empty. Click Edit to start writing.
+                        </p>
+                      )}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
+          ) : currentChapter ? (
+            /* Per-Chapter Paged Mode */
+            <div className="space-y-6">
+              <div className="space-y-2 border-b border-current/10 pb-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-60 font-sans">
+                  <span>
+                    {currentChapter.docKey ? `${currentChapter.docKey} · ` : ''}
+                    Chapter {safeIdx + 1} of {chapters.length}
+                  </span>
+                  <span>
+                    {readMinutes} min read · Created {currentChapter.createdAt.toLocaleDateString()}{' '}
+                    · Updated {currentChapter.updatedAt.toLocaleDateString()}
+                  </span>
                 </div>
-              ) : (
-                <div
-                  style={{ fontSize: `${prefs.fontSize}px`, lineHeight: 1.75 }}
+
+                <h1
                   className={[
-                    'prose max-w-none prose-headings:tracking-tight prose-p:my-4 prose-img:rounded-lg',
-                    prefs.theme === 'dark' ? 'prose-invert' : '',
+                    'text-2xl sm:text-3xl font-bold tracking-tight leading-snug',
                     prefs.font === 'serif' ? 'font-serif' : 'font-sans',
                   ].join(' ')}
                 >
-                  {readableMarkdown.trim() ? (
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown}</ReactMarkdown>
-                  ) : (
-                    <p className="opacity-50 italic text-base">
-                      This chapter is empty. Click Edit to start writing.
-                    </p>
-                  )}
-                </div>
-              )}
+                  {currentChapter.title}
+                </h1>
+              </div>
+
+              <div
+                style={{ fontSize: `${prefs.fontSize}px`, lineHeight: 1.75 }}
+                className={[
+                  'prose max-w-none prose-headings:tracking-tight prose-p:my-4 prose-img:rounded-lg',
+                  prefs.theme === 'dark' ? 'prose-invert' : '',
+                  prefs.font === 'serif' ? 'font-serif' : 'font-sans',
+                ].join(' ')}
+              >
+                {readableMarkdown.trim() ? (
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{readableMarkdown}</ReactMarkdown>
+                ) : (
+                  <p className="opacity-50 italic text-base">
+                    This chapter is empty. Click Edit to start writing.
+                  </p>
+                )}
+              </div>
             </div>
           ) : (
             <div className="py-12 text-center opacity-60">No chapters yet.</div>
           )}
 
-          {/* Chapter Comments */}
-          {currentChapter && (
-            <div className="pt-4 border-t border-current/10 font-sans">
-              <CommentsSection entityType="document" entityId={currentChapter.id} compact />
-            </div>
+          {/* Bottom Chapter Pagination (Paged Mode or Editing) */}
+          {(prefs.mode === 'paged' || isEditing) && (
+            <footer className="pt-6 border-t border-current/10 flex items-center justify-between gap-2 font-sans text-xs">
+              <button
+                type="button"
+                disabled={safeIdx <= 0}
+                onClick={() => void switchChapter(safeIdx - 1)}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <IconChevronLeft className="h-4 w-4" />
+                Previous
+              </button>
+
+              <span className="opacity-60 tabular-nums">
+                {safeIdx + 1} / {chapters.length}
+              </span>
+
+              <button
+                type="button"
+                disabled={safeIdx >= chapters.length - 1}
+                onClick={() => void switchChapter(safeIdx + 1)}
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                Next
+                <IconChevronRight className="h-4 w-4" />
+              </button>
+            </footer>
           )}
-
-          {/* Bottom Chapter Pagination */}
-          <footer className="pt-6 border-t border-current/10 flex items-center justify-between gap-2 font-sans text-xs">
-            <button
-              type="button"
-              disabled={safeIdx <= 0}
-              onClick={() => void switchChapter(safeIdx - 1)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-black/5 dark:hover:bg-white/10"
-            >
-              <IconChevronLeft className="h-4 w-4" />
-              Previous
-            </button>
-
-            <span className="opacity-60 tabular-nums">
-              {safeIdx + 1} / {chapters.length}
-            </span>
-
-            <button
-              type="button"
-              disabled={safeIdx >= chapters.length - 1}
-              onClick={() => void switchChapter(safeIdx + 1)}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-black/5 dark:hover:bg-white/10"
-            >
-              Next
-              <IconChevronRight className="h-4 w-4" />
-            </button>
-          </footer>
         </article>
       </main>
 

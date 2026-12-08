@@ -1,17 +1,19 @@
 import { format } from 'date-fns'
+import { useNavigate } from 'react-router'
 import {
-  IconNotes,
+  IconEye,
   IconPencil,
   IconTrash,
   IconChevronDown,
   IconChevronRight,
   IconClock,
   IconTag,
+  IconNotes,
 } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useProjects } from '@/features/projects/hooks/use-projects'
+import { useSpaceProjects } from '@/features/workspace/hooks/use-workspace'
 import type { TimeEntry } from '@/lib/types'
 import { LinkedNotes } from './linked-notes'
 import { LinkifiedText } from '@/components/ui/linkified-text'
@@ -27,7 +29,8 @@ export function CompactTimesheetTable({
   onEdit,
   onDelete,
 }: CompactTimesheetTableProps) {
-  const { data: projects } = useProjects()
+  const { data: projects } = useSpaceProjects()
+  const navigate = useNavigate()
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const getProjectName = (projectId: string | undefined) => {
@@ -232,6 +235,24 @@ export function CompactTimesheetTable({
                                 </div>
                               </div>
 
+                              <div className="space-y-0.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">
+                                  Created
+                                </div>
+                                <div className="text-xs font-mono tabular-nums">
+                                  {format(entry.createdAt, 'MMM dd, yyyy HH:mm')}
+                                </div>
+                              </div>
+
+                              <div className="space-y-0.5">
+                                <div className="text-[11px] font-medium text-muted-foreground">
+                                  Updated
+                                </div>
+                                <div className="text-xs font-mono tabular-nums">
+                                  {format(entry.updatedAt, 'MMM dd, yyyy HH:mm')}
+                                </div>
+                              </div>
+
                               {entry.tags.length > 0 && (
                                 <div className="space-y-1">
                                   <div className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
@@ -251,7 +272,16 @@ export function CompactTimesheetTable({
 
                             <LinkedNotes timeEntryId={entry.id} />
 
-                            <div className="pt-1">
+                            <div className="pt-1 flex items-center gap-2">
+                              <Button
+                                size="sm"
+                                variant="default"
+                                className="h-7 text-xs"
+                                onClick={() => navigate(`/timesheet/${entry.id}`)}
+                              >
+                                <IconEye className="h-3 w-3 mr-1.5" />
+                                View Detail
+                              </Button>
                               <Button
                                 size="sm"
                                 variant="outline"

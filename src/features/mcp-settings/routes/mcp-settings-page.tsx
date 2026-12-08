@@ -49,7 +49,7 @@ export function McpSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Remote MCP Knowledge Server</h1>
         <p className="text-sm text-muted-foreground mt-1">

@@ -106,6 +106,13 @@ export function NotesSidePanel() {
               </div>
             )}
           </div>
+          {note && (
+            <div className="flex items-center gap-3 text-[11px] text-muted-foreground pt-1">
+              <span>Created {note.createdAt.toLocaleString()}</span>
+              <span>·</span>
+              <span>Updated {note.updatedAt.toLocaleString()}</span>
+            </div>
+          )}
         </SheetHeader>
 
         {isLoading ? (

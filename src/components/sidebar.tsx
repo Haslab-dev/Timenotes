@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
   IconBook,
-  IconCalendar,
   IconChevronDown,
   IconChevronRight,
   IconCircleCheck,
@@ -9,11 +8,12 @@ import {
   IconFileText,
   IconFolder,
   IconLayoutDashboard,
-  IconLayoutKanban,
+  IconLayoutSidebarLeftCollapse,
   IconPlayerPlay,
   IconPlugConnected,
   IconPlus,
   IconSearch,
+  IconSettings,
 } from '@tabler/icons-react'
 import { NavLink, useLocation, useNavigate } from 'react-router'
 import { useActiveTimer } from '@/features/timesheet/hooks/use-active-timer'
@@ -48,7 +48,7 @@ function SidebarDocNode({
     <div>
       <div
         onClick={() => onSelect(node.id)}
-        style={{ paddingLeft: `${12 + depth * 14}px` }}
+        style={{ paddingLeft: `${8 + depth * 10}px` }}
         className={[
           'group flex items-center gap-1.5 rounded-md pr-2 py-1 text-[13px] cursor-pointer transition-colors',
           isActive
@@ -56,24 +56,24 @@ function SidebarDocNode({
             : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
         ].join(' ')}
       >
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            setOpen((prev) => !prev)
-          }}
-          className="h-4 w-4 flex items-center justify-center shrink-0 rounded hover:bg-background/60"
-        >
-          {hasChildren ? (
-            open ? (
+        {hasChildren ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setOpen((prev) => !prev)
+            }}
+            className="h-4 w-4 flex items-center justify-center shrink-0 rounded hover:bg-background/60"
+          >
+            {open ? (
               <IconChevronDown className="h-3 w-3" />
             ) : (
               <IconChevronRight className="h-3 w-3" />
-            )
-          ) : (
-            <span className="w-3" />
-          )}
-        </button>
+            )}
+          </button>
+        ) : (
+          <span className="w-1 shrink-0" />
+        )}
 
         {hasChildren ? (
           <IconFolder className="h-3.5 w-3.5 shrink-0 opacity-75" />
@@ -122,10 +122,17 @@ function SidebarDocNode({
 
 interface SidebarProps {
   mobile?: boolean
+  collapsed?: boolean
+  onToggleCollapse?: () => void
   onNavigate?: () => void
 }
 
-export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
+export function Sidebar({
+  mobile = false,
+  collapsed = false,
+  onToggleCollapse,
+  onNavigate,
+}: SidebarProps) {
   const { startTimer, activeTimer } = useActiveTimer()
   const navigate = useNavigate()
   const location = useLocation()
@@ -225,6 +232,79 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
     setExpandedProjects((prev) => ({ ...prev, [id]: !prev[id] }))
   }
 
+  if (!mobile && collapsed) {
+    return (
+      <aside className="hidden md:flex w-14 flex-col items-center border-r border-border bg-sidebar shrink-0 sticky top-0 h-screen py-3 justify-between select-none">
+        <div className="flex flex-col items-center gap-2 w-full px-1.5">
+          <button
+            type="button"
+            onClick={() => go('/')}
+            title="TimeNotes"
+            className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground text-background text-xs font-bold"
+          >
+            T
+          </button>
+
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Expand sidebar (⌘B)"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              <IconChevronRight className="h-4 w-4" />
+            </button>
+          )}
+
+          <div className="w-6 border-t border-border my-1" />
+
+          <button
+            type="button"
+            onClick={triggerCommandPalette}
+            title="Search (⌘K)"
+            className="h-8 w-8 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <IconSearch className="h-4 w-4" />
+          </button>
+
+          {[
+            { to: '/issues', label: 'My tasks', icon: IconCircleCheck },
+            { to: '/', label: 'Overview', icon: IconLayoutDashboard },
+            { to: '/timesheet', label: 'Timesheet', icon: IconClock },
+            { to: '/projects', label: 'Projects', icon: IconFolder },
+            { to: '/books', label: 'Books', icon: IconBook },
+            { to: '/docs', label: 'Docs', icon: IconFileText },
+            { to: '/settings/mcp', label: 'Connect AI', icon: IconPlugConnected },
+          ].map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              title={label}
+              className={({ isActive }) =>
+                [
+                  'h-8 w-8 inline-flex items-center justify-center rounded-md transition-colors',
+                  isActive
+                    ? 'bg-secondary text-foreground'
+                    : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                ].join(' ')
+              }
+            >
+              <Icon className="h-4 w-4" stroke={1.75} />
+            </NavLink>
+          ))}
+        </div>
+
+        <div
+          title={`Tracked today: ${todayTracked}`}
+          className="text-[10px] font-mono text-muted-foreground"
+        >
+          {todayTracked.split(' ')[0]}
+        </div>
+      </aside>
+    )
+  }
+
   const containerClass = mobile
     ? 'flex w-72 max-w-[85vw] flex-col bg-sidebar h-full select-none'
     : 'hidden md:flex w-64 flex-col border-r border-border bg-sidebar shrink-0 sticky top-0 h-screen select-none'
@@ -239,16 +319,28 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
           </div>
           <span className="text-sm font-semibold tracking-tight text-foreground">TimeNotes</span>
         </div>
-        {!activeTimer && (
-          <button
-            type="button"
-            onClick={() => startTimer(undefined, '')}
-            title="Start Focus Timer"
-            className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-          >
-            <IconPlayerPlay className="h-3.5 w-3.5" />
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {!activeTimer && (
+            <button
+              type="button"
+              onClick={() => startTimer(undefined, '')}
+              title="Start Focus Timer"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              <IconPlayerPlay className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {!mobile && onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              title="Collapse sidebar (⌘B)"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              <IconLayoutSidebarLeftCollapse className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Notion-style Tree */}
@@ -271,12 +363,11 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
 
           <NavLink
             to="/issues"
-            end
             onClick={() => onNavigate?.()}
             className={({ isActive }) =>
               [
                 'flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-                isActive && !location.search.includes('view=calendar')
+                isActive
                   ? 'bg-secondary text-foreground font-medium'
                   : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
               ].join(' ')
@@ -291,20 +382,6 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
                 {openIssuesCount}
               </span>
             )}
-          </NavLink>
-
-          <NavLink
-            to="/issues?view=calendar"
-            onClick={() => onNavigate?.()}
-            className={[
-              'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
-              location.pathname === '/issues' && location.search.includes('view=calendar')
-                ? 'bg-secondary text-foreground font-medium'
-                : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
-            ].join(' ')}
-          >
-            <IconCalendar className="h-4 w-4" stroke={1.75} />
-            <span>Calendar</span>
           </NavLink>
 
           <NavLink
@@ -341,6 +418,22 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
           </NavLink>
 
           <NavLink
+            to="/projects"
+            onClick={() => onNavigate?.()}
+            className={({ isActive }) =>
+              [
+                'flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors',
+                isActive
+                  ? 'bg-secondary text-foreground font-medium'
+                  : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+              ].join(' ')
+            }
+          >
+            <IconFolder className="h-4 w-4" stroke={1.75} />
+            <span>Projects</span>
+          </NavLink>
+
+          <NavLink
             to="/settings/mcp"
             onClick={() => onNavigate?.()}
             className={({ isActive }) =>
@@ -360,14 +453,20 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
         {/* Projects / Spaces Hierarchy */}
         <div className="space-y-1">
           <div className="flex items-center justify-between px-2.5 text-[11px] font-medium text-muted-foreground">
-            <span>Projects</span>
             <button
               type="button"
               onClick={() => go('/projects')}
-              title="Manage Spaces"
+              className="hover:text-foreground transition-colors"
+            >
+              Projects
+            </button>
+            <button
+              type="button"
+              onClick={() => go('/projects')}
+              title="Manage Projects"
               className="p-0.5 rounded hover:bg-secondary hover:text-foreground"
             >
-              <IconPlus className="h-3.5 w-3.5" />
+              <IconSettings className="h-3.5 w-3.5" />
             </button>
           </div>
 
@@ -407,27 +506,29 @@ export function Sidebar({ mobile = false, onNavigate }: SidebarProps) {
 
                   {isExpanded && (
                     <div className="mt-0.5 space-y-0.5">
-                      <button
-                        type="button"
-                        onClick={() => go(`/issues?project=${project.id}`)}
-                        className="w-full flex items-center gap-2 rounded-md pl-7 pr-2 py-1 text-[13px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-                      >
-                        <IconLayoutKanban className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                        <span>Issues</span>
-                      </button>
-
-                      {tree.map((node) => (
-                        <SidebarDocNode
-                          key={node.id}
-                          node={node}
-                          depth={1}
-                          activePath={location.pathname}
-                          onSelect={(id) => go(`/docs/${id}`)}
-                          onCreateChild={(parentId) =>
-                            void handleQuickCreateDoc(parentId, project.id)
-                          }
-                        />
-                      ))}
+                      {tree.length === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleQuickCreateDoc(undefined, project.id)}
+                          className="w-full flex items-center gap-2 rounded-md pl-7 pr-2 py-1 text-[12px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                        >
+                          <IconPlus className="h-3 w-3 shrink-0 opacity-75" />
+                          <span>New page</span>
+                        </button>
+                      ) : (
+                        tree.map((node) => (
+                          <SidebarDocNode
+                            key={node.id}
+                            node={node}
+                            depth={1}
+                            activePath={location.pathname}
+                            onSelect={(id) => go(`/docs/${id}`)}
+                            onCreateChild={(parentId) =>
+                              void handleQuickCreateDoc(parentId, project.id)
+                            }
+                          />
+                        ))
+                      )}
                     </div>
                   )}
                 </div>

@@ -3,8 +3,8 @@ import { Navigate, RouterProvider, createBrowserRouter } from 'react-router'
 
 import { MainLayout } from '@/app/layouts/main-layout'
 import { NotFoundPage } from '@/components/not-found-page'
-import { TimeNoteDashboardPage } from '@/features/dashboard/routes/timenote-dashboard-page'
-import { ProjectsPage } from '@/features/projects/routes/projects-page'
+import { UnifiedOverviewPage } from '@/features/dashboard/routes/unified-overview-page'
+import { SpacesManagementPage } from '@/features/projects/routes/spaces-management-page'
 import { ProjectDetailPage } from '@/features/projects/routes/project-detail-page'
 import { NotesPage } from '@/features/notes/routes/notes-page'
 import { EditNotePage } from '@/features/notes/routes/edit-note-page'
@@ -35,8 +35,8 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { index: true, element: <TimeNoteDashboardPage /> },
-      { path: 'projects', element: <ProjectsPage /> },
+      { index: true, element: <UnifiedOverviewPage /> },
+      { path: 'projects', element: <SpacesManagementPage /> },
       { path: 'projects/:id', element: <ProjectDetailPage /> },
       { path: 'timesheet', element: <TimesheetPage /> },
       { path: 'timesheet/:id', element: <TimesheetPage /> },
@@ -46,7 +46,7 @@ const router = createBrowserRouter([
       { path: 'notes/:id', element: <NotesPage /> },
       { path: 'notes/new', element: <NewNotePage /> },
       { path: 'notes/:id/edit', element: <EditNotePage /> },
-      { path: 'tasks', element: <Navigate to="/issues?view=calendar" replace /> },
+      { path: 'tasks', element: <Navigate to="/issues" replace /> },
       { path: 'books', element: <BooksLibraryPage /> },
       { path: 'books/:id', element: <BookEReaderPage /> },
       { path: 'docs', element: <DocumentsWorkspacePage /> },

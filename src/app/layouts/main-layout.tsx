@@ -4,6 +4,7 @@ import {
   IconFileText,
   IconLayoutDashboard,
   IconLayoutKanban,
+  IconLayoutSidebarLeftExpand,
   IconLogout,
   IconMenu2,
   IconPlayerPlay,
@@ -39,8 +40,27 @@ export function MainLayout() {
   const { user } = useAuthContext()
   const logoutMutation = useLogout()
   const navigate = useNavigate()
-  const { startTimer, activeTimer } = useActiveTimer()
+  const { startTimer, activeTimer, switchMode } = useActiveTimer()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('timenotes_sidebar_collapsed') === 'true'
+    } catch {
+      return false
+    }
+  })
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem('timenotes_sidebar_collapsed', String(next))
+      } catch {
+        // ignore
+      }
+      return next
+    })
+  }
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -51,6 +71,11 @@ export function MainLayout() {
         (e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
         return
+      }
+
+      if (e.key === 'b' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        toggleSidebar()
       }
 
       if (e.code === 'Space') {
@@ -83,11 +108,22 @@ export function MainLayout() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">
-      <Sidebar />
+      <Sidebar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         <header className="h-14 border-b border-border bg-card/90 backdrop-blur-sm sticky top-0 z-30">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-8 gap-4">
+            {sidebarCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="hidden md:inline-flex h-8 w-8 shrink-0"
+                onClick={toggleSidebar}
+                title="Expand sidebar (⌘B)"
+              >
+                <IconLayoutSidebarLeftExpand className="h-4 w-4" />
+              </Button>
+            )}
             {/* Mobile Brand + Drawer Trigger */}
             <div className="flex md:hidden items-center gap-2">
               <Button
@@ -143,10 +179,13 @@ export function MainLayout() {
                   variant="tertiary"
                   size="sm"
                   className="hidden sm:inline-flex h-8 text-xs"
-                  onClick={() => startTimer(undefined, '')}
+                  onClick={() => {
+                    switchMode('work')
+                    startTimer(undefined, '')
+                  }}
                 >
                   <IconPlayerPlay className="h-3.5 w-3.5" />
-                  Start Timer
+                  Start Focus (25m)
                 </Button>
               )}
 

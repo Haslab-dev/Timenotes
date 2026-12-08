@@ -71,7 +71,7 @@ export function TimesheetList() {
     pagination,
     goToPage,
     setPageSize,
-  } = usePagination(filteredData, 25)
+  } = usePagination(filteredData, 10)
 
   const availableTags = useMemo(() => {
     if (!timeEntries) return []

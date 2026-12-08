@@ -56,8 +56,10 @@ export function useUpdateSpaceProject() {
     }: {
       id: string
       name?: string
+      projectKey?: string
       description?: string
       color?: string
+      sortOrder?: number
       mcpVisibility?: McpVisibility
     }) => workspaceApi.updateProject(id, input),
     onSuccess: () => {
@@ -65,6 +67,26 @@ export function useUpdateSpaceProject() {
       qc.invalidateQueries({ queryKey: ['workspace', 'documents'] })
       qc.invalidateQueries({ queryKey: ['workspace', 'issues'] })
     },
+  })
+}
+
+export function useDeleteSpaceProject() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: workspaceApi.deleteProject,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: workspaceKeys.projects })
+      qc.invalidateQueries({ queryKey: ['workspace', 'documents'] })
+      qc.invalidateQueries({ queryKey: ['workspace', 'issues'] })
+    },
+  })
+}
+
+export function useReorderSpaceProjects() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: workspaceApi.reorderProjects,
+    onSuccess: () => qc.invalidateQueries({ queryKey: workspaceKeys.projects }),
   })
 }
 

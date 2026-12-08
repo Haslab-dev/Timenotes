@@ -28,6 +28,7 @@ interface RawProjectRow {
   color: string
   issue_counter: number
   doc_counter?: number
+  sort_order?: number
   mcp_visibility: McpVisibility
   created_at: string
   updated_at: string
@@ -126,6 +127,7 @@ function mapProject(row: RawProjectRow): SpaceProject {
     color: row.color,
     issueCounter: row.issue_counter,
     docCounter: row.doc_counter ?? 0,
+    sortOrder: row.sort_order ?? 0,
     mcpVisibility: row.mcp_visibility,
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
@@ -248,10 +250,25 @@ export const workspaceApi = {
 
   async updateProject(
     id: string,
-    input: { name?: string; description?: string; color?: string; mcpVisibility?: McpVisibility }
+    input: {
+      name?: string
+      projectKey?: string
+      description?: string
+      color?: string
+      sortOrder?: number
+      mcpVisibility?: McpVisibility
+    }
   ): Promise<SpaceProject> {
     const res = await d1Api.patch<{ project: RawProjectRow }>(`/projects/${id}`, input)
     return mapProject(res.project)
+  },
+
+  async deleteProject(id: string): Promise<void> {
+    await d1Api.delete(`/projects/${id}`)
+  },
+
+  async reorderProjects(orderedIds: string[]): Promise<void> {
+    await d1Api.post('/projects/reorder', { orderedIds })
   },
 
   // Documents

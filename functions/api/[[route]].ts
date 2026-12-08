@@ -205,12 +205,28 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
     // Projects / Spaces
     if (path === '/projects' && method === 'GET') {
       const rows = await env.DB.prepare(
-        `SELECT id, user_id, project_key, name, description, color, issue_counter, doc_counter, mcp_visibility, created_at, updated_at
-         FROM projects WHERE user_id = ? ORDER BY name ASC`
+        `SELECT id, user_id, project_key, name, description, color, issue_counter, doc_counter, sort_order, mcp_visibility, created_at, updated_at
+         FROM projects WHERE user_id = ? ORDER BY sort_order ASC, name ASC`
       )
         .bind(user.id)
         .all()
       return json({ projects: rows.results })
+    }
+
+    if (path === '/projects/reorder' && method === 'POST') {
+      const body = await readJsonBody<{ orderedIds: string[] }>(request)
+      if (!Array.isArray(body.orderedIds) || body.orderedIds.length === 0) {
+        return errorJson('orderedIds array is required', 400)
+      }
+      const stmts = body.orderedIds.map((id, idx) =>
+        env.DB.prepare(`UPDATE projects SET sort_order = ? WHERE id = ? AND user_id = ?`).bind(
+          idx + 1,
+          id,
+          user.id
+        )
+      )
+      await env.DB.batch(stmts)
+      return json({ ok: true })
     }
 
     if (path === '/projects' && method === 'POST') {
@@ -229,11 +245,27 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
 
       const id = crypto.randomUUID()
       const vis = body.mcpVisibility === 'mcp_enabled' ? 'mcp_enabled' : 'private'
-      await env.DB.prepare(
-        `INSERT INTO projects (id, user_id, project_key, name, description, color, issue_counter, mcp_visibility)
-         VALUES (?, ?, ?, ?, ?, ?, 0, ?)`
+      const maxSort = await env.DB.prepare(
+        `SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM projects WHERE user_id = ?`
       )
-        .bind(id, user.id, key, body.name.trim(), body.description ?? null, body.color ?? '#1e3a8a', vis)
+        .bind(user.id)
+        .first<{ max_sort: number }>()
+      const sortOrder = (maxSort?.max_sort ?? 0) + 1
+
+      await env.DB.prepare(
+        `INSERT INTO projects (id, user_id, project_key, name, description, color, issue_counter, doc_counter, sort_order, mcp_visibility)
+         VALUES (?, ?, ?, ?, ?, ?, 0, 0, ?, ?)`
+      )
+        .bind(
+          id,
+          user.id,
+          key,
+          body.name.trim(),
+          body.description ?? null,
+          body.color ?? '#1e3a8a',
+          sortOrder,
+          vis
+        )
         .run()
 
       const created = await env.DB.prepare(`SELECT * FROM projects WHERE id = ?`).bind(id).first()
@@ -244,24 +276,34 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
       const id = path.slice('/projects/'.length)
       const body = await readJsonBody<{
         name?: string
+        projectKey?: string
         description?: string
         color?: string
+        sortOrder?: number
         mcpVisibility?: 'private' | 'mcp_enabled'
       }>(request)
+
+      const nextKey = body.projectKey
+        ? body.projectKey.trim().toUpperCase().replace(/[^A-Z0-9]/g, '')
+        : null
 
       await env.DB.prepare(
         `UPDATE projects
          SET name = COALESCE(?, name),
+             project_key = COALESCE(?, project_key),
              description = COALESCE(?, description),
              color = COALESCE(?, color),
+             sort_order = COALESCE(?, sort_order),
              mcp_visibility = COALESCE(?, mcp_visibility),
              updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
          WHERE id = ? AND user_id = ?`
       )
         .bind(
           body.name ?? null,
+          nextKey,
           body.description ?? null,
           body.color ?? null,
+          body.sortOrder ?? null,
           body.mcpVisibility ?? null,
           id,
           user.id
@@ -820,6 +862,60 @@ export const onRequest: (context: PagesContext) => Promise<Response> = async (co
 
       const created = await env.DB.prepare(`SELECT * FROM time_entries WHERE id = ?`).bind(id).first()
       return json({ worklog: created }, 201)
+    }
+
+    if (path.startsWith('/worklogs/') && method === 'GET') {
+      const id = path.slice('/worklogs/'.length)
+      const row = await env.DB.prepare(
+        `SELECT te.*, i.issue_key, i.title AS issue_title, p.name AS project_name, p.project_key
+         FROM time_entries te
+         LEFT JOIN issues i ON i.id = te.issue_id
+         LEFT JOIN projects p ON p.id = te.project_id
+         WHERE te.id = ? AND te.user_id = ?`
+      )
+        .bind(id, user.id)
+        .first()
+      return row ? json({ worklog: row }) : errorJson('Worklog not found', 404)
+    }
+
+    if (path.startsWith('/worklogs/') && method === 'PATCH') {
+      const id = path.slice('/worklogs/'.length)
+      const body = await readJsonBody<{
+        projectId?: string
+        issueId?: string | null
+        description?: string
+        startTime?: string
+        endTime?: string
+        duration?: number
+      }>(request)
+
+      await env.DB.prepare(
+        `UPDATE time_entries
+         SET project_id = COALESCE(?, project_id),
+             issue_id = COALESCE(?, issue_id),
+             description = COALESCE(?, description),
+             start_time = COALESCE(?, start_time),
+             end_time = COALESCE(?, end_time),
+             duration = COALESCE(?, duration),
+             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+         WHERE id = ? AND user_id = ?`
+      )
+        .bind(
+          body.projectId ?? null,
+          body.issueId === undefined ? null : body.issueId,
+          body.description ?? null,
+          body.startTime ?? null,
+          body.endTime ?? null,
+          body.duration !== undefined ? Math.max(1, Math.round(body.duration)) : null,
+          id,
+          user.id
+        )
+        .run()
+
+      const updated = await env.DB.prepare(`SELECT * FROM time_entries WHERE id = ? AND user_id = ?`)
+        .bind(id, user.id)
+        .first()
+      return updated ? json({ worklog: updated }) : errorJson('Worklog not found', 404)
     }
 
     if (path.startsWith('/worklogs/') && method === 'DELETE') {

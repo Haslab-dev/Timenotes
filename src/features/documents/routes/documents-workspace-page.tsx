@@ -299,6 +299,8 @@ export function DocumentsWorkspacePage() {
                 <Badge variant="secondary" className="text-[10px] font-medium">
                   {DOC_TYPE_LABELS[docType]}
                 </Badge>
+                <span>Created {activeDoc.createdAt.toLocaleDateString()}</span>
+                <span>·</span>
                 <span>Updated {activeDoc.updatedAt.toLocaleDateString()}</span>
                 <span>·</span>
                 <span>{backlinks.length} backlinks</span>
@@ -375,6 +377,16 @@ export function DocumentsWorkspacePage() {
                 <span className="font-medium">
                   {mcpVisibility === 'mcp_enabled' ? 'MCP Enabled' : 'Private'}
                 </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Created</span>
+                <span className="text-foreground/80">{activeDoc.createdAt.toLocaleString()}</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Updated</span>
+                <span className="text-foreground/80">{activeDoc.updatedAt.toLocaleString()}</span>
               </div>
             </div>
           </div>

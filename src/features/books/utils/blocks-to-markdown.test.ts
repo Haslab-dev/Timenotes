@@ -25,6 +25,17 @@ describe('E-Reader blocks-to-markdown converter', () => {
     expect(md).toContain('- [x] Done')
   })
 
+  test('moves leading/trailing whitespace outside bold/italic markers for valid CommonMark', () => {
+    const blocks = JSON.stringify([
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Bengkel Depok ', styles: { bold: true } }],
+      },
+    ])
+    const md = extractReadableMarkdown(blocks, blocks)
+    expect(md).toBe('**Bengkel Depok** ')
+  })
+
   test('passes through plain Markdown and estimates reading time', () => {
     const md = extractReadableMarkdown('# Chapter 1\n\nSome plain markdown text.')
     expect(md).toBe('# Chapter 1\n\nSome plain markdown text.')

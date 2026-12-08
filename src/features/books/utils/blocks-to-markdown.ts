@@ -15,6 +15,12 @@ interface BlockNode {
   children?: BlockNode[]
 }
 
+function wrapInlineStyle(text: string, marker: string): string {
+  const match = text.match(/^(\s*)([\s\S]*?)(\s*)$/)
+  if (!match || !match[2]) return text
+  return `${match[1]}${marker}${match[2]}${marker}${match[3]}`
+}
+
 function renderInline(nodes: BlockTextNode[] | string | undefined): string {
   if (!nodes) return ''
   if (typeof nodes === 'string') return nodes
@@ -28,10 +34,10 @@ function renderInline(nodes: BlockTextNode[] | string | undefined): string {
       }
       let text = n.text ?? ''
       if (!text) return ''
-      if (n.styles?.code) text = `\`${text}\``
-      if (n.styles?.bold) text = `**${text}**`
-      if (n.styles?.italic) text = `*${text}*`
-      if (n.styles?.strike) text = `~~${text}~~`
+      if (n.styles?.code) text = wrapInlineStyle(text, '`')
+      if (n.styles?.bold) text = wrapInlineStyle(text, '**')
+      if (n.styles?.italic) text = wrapInlineStyle(text, '*')
+      if (n.styles?.strike) text = wrapInlineStyle(text, '~~')
       return text
     })
     .join('')

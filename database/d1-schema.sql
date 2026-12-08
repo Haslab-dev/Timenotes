@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS projects (
     color TEXT NOT NULL DEFAULT '#1e3a8a',
     issue_counter INTEGER NOT NULL DEFAULT 0,
     doc_counter INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
     mcp_visibility TEXT NOT NULL DEFAULT 'private' CHECK (mcp_visibility IN ('private', 'mcp_enabled')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
