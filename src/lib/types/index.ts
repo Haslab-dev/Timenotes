@@ -1,7 +1,8 @@
 // Core entity types for TimeNotes application
 
-// Re-export auth types
+// Re-export auth and unified workspace types
 export * from './auth'
+export * from './workspace'
 
 // Core entity types
 

@@ -10,15 +10,18 @@ import { NotesPage } from '@/features/notes/routes/notes-page'
 import { EditNotePage } from '@/features/notes/routes/edit-note-page'
 import { NewNotePage } from '@/features/notes/routes/new-note-page'
 import { PublicNotePage } from '@/features/notes/routes/public-note-page'
-import { BooksPage } from '@/features/books/routes/books-page'
+import { BooksLibraryPage } from '@/features/books/routes/books-library-page'
+import { BookEReaderPage } from '@/features/books/routes/book-ereader-page'
 import { TasksPage } from '@/features/tasks/routes/tasks-page'
-import { BookDetailPage } from '@/features/books/routes/book-detail-page'
 import { PublicBookPage } from '@/features/books/routes/public-book-page'
 import { TimesheetPage } from '@/features/timesheet/routes/timesheet-page'
 import { EditTimeEntryPage } from '@/features/timesheet/routes/edit-time-entry-page'
 import { NewTimeEntryPage } from '@/features/timesheet/routes/new-time-entry-page'
 import { AuthPage } from '@/features/auth/routes/auth-page'
 import { ProtectedRoute } from '@/features/auth/components/protected-route'
+import { DocumentsWorkspacePage } from '@/features/documents/routes/documents-workspace-page'
+import { IssuesPage } from '@/features/issues/routes/issues-page'
+import { McpSettingsPage } from '@/features/mcp-settings/routes/mcp-settings-page'
 
 const router = createBrowserRouter([
   {
@@ -45,10 +48,14 @@ const router = createBrowserRouter([
       { path: 'notes/new', element: <NewNotePage /> },
       { path: 'notes/:id/edit', element: <EditNotePage /> },
       { path: 'tasks', element: <TasksPage /> },
-      { path: 'books', element: <BooksPage /> },
-      { path: 'books/:id', element: <BookDetailPage /> },
-      { path: 'vault', element: <Navigate to="/notes" replace /> },
-      { path: 'vault/:id', element: <Navigate to="/notes" replace /> },
+      { path: 'books', element: <BooksLibraryPage /> },
+      { path: 'books/:id', element: <BookEReaderPage /> },
+      { path: 'docs', element: <DocumentsWorkspacePage /> },
+      { path: 'docs/:id', element: <DocumentsWorkspacePage /> },
+      { path: 'issues', element: <IssuesPage /> },
+      { path: 'settings/mcp', element: <McpSettingsPage /> },
+      { path: 'vault', element: <Navigate to="/docs" replace /> },
+      { path: 'vault/:id', element: <Navigate to="/docs" replace /> },
     ],
   },
   { path: '/shared/notes/:id', element: <PublicNotePage /> },

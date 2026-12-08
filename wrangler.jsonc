@@ -2,10 +2,26 @@
     "name": "timenotes",
     "compatibility_date": "2024-09-23",
     "pages_build_output_dir": "dist",
+    "d1_databases": [
+        {
+            "binding": "DB",
+            "database_name": "timenotes-db",
+            "database_id": "fea65452-e471-4275-a13d-7d4fc9642727"
+        }
+    ],
     "r2_buckets": [
         {
             "binding": "IMAGES",
             "bucket_name": "hasdrive"
         }
-    ]
+    ],
+    "vectorize": [
+        {
+            "binding": "VECTORIZE",
+            "index_name": "timenotes-knowledge"
+        }
+    ],
+    "ai": {
+        "binding": "AI"
+    }
 }

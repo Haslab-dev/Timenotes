@@ -1,17 +1,19 @@
 import {
-  IconLayoutDashboard,
-  IconChecklist,
-  IconFolder,
+  IconBook,
   IconClock,
-  IconNotes,
+  IconFileText,
+  IconLayoutDashboard,
+  IconLayoutKanban,
   IconLogout,
-  IconUser,
-  IconSearch,
+  IconMenu2,
   IconPlayerPlay,
   IconPlus,
+  IconSearch,
+  IconUser,
+  IconX,
 } from '@tabler/icons-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useAuthContext } from '@/features/auth/hooks/use-auth-context'
 import { useLogout } from '@/features/auth/hooks/use-auth'
@@ -26,11 +28,11 @@ import { NotificationManager } from '@/features/tasks/components/notification-ma
 import { NotificationToastContainer } from '@/components/notification-toast'
 
 const mobileNavItems = [
-  { to: '/', label: 'Overview', icon: IconLayoutDashboard },
-  { to: '/tasks', label: 'Tasks', icon: IconChecklist },
-  { to: '/projects', label: 'Projects', icon: IconFolder },
+  { to: '/', label: 'Home', icon: IconLayoutDashboard },
+  { to: '/issues', label: 'Tasks', icon: IconLayoutKanban },
+  { to: '/docs', label: 'Docs', icon: IconFileText },
+  { to: '/books', label: 'Books', icon: IconBook },
   { to: '/timesheet', label: 'Time', icon: IconClock },
-  { to: '/notes', label: 'Notes', icon: IconNotes },
 ]
 
 export function MainLayout() {
@@ -38,6 +40,7 @@ export function MainLayout() {
   const logoutMutation = useLogout()
   const navigate = useNavigate()
   const { startTimer, activeTimer } = useActiveTimer()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
@@ -85,14 +88,28 @@ export function MainLayout() {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         <header className="h-14 border-b border-border bg-card/90 backdrop-blur-sm sticky top-0 z-30">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-8 gap-4">
-            {/* Mobile Brand */}
-            <div className="flex md:hidden items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <IconClock className="h-4 w-4" stroke={2} />
+            {/* Mobile Brand + Drawer Trigger */}
+            <div className="flex md:hidden items-center gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Open navigation"
+              >
+                <IconMenu2 className="h-4 w-4" />
+              </Button>
+              <div
+                onClick={() => navigate('/')}
+                className="flex items-center gap-2 cursor-pointer"
+              >
+                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground text-background text-xs font-bold">
+                  T
+                </div>
+                <span className="text-sm font-semibold tracking-tight text-foreground">
+                  TimeNotes
+                </span>
               </div>
-              <span className="text-sm font-semibold tracking-tight text-foreground">
-                TimeNotes
-              </span>
             </div>
 
             {/* Desktop Search Trigger */}
@@ -140,10 +157,10 @@ export function MainLayout() {
                 variant="outline"
                 size="sm"
                 className="hidden sm:inline-flex h-8 text-xs"
-                onClick={() => navigate('/notes/new')}
+                onClick={() => navigate('/docs')}
               >
                 <IconPlus className="h-3.5 w-3.5" />
-                Note
+                Page
               </Button>
 
               <div className="h-4 w-px bg-border mx-1 hidden sm:block" />
@@ -208,6 +225,26 @@ export function MainLayout() {
       <NotificationManager />
       <NotificationToastContainer />
       <ScrollToTop />
+
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="md:hidden fixed inset-0 z-50 flex bg-black/40 backdrop-blur-xs"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="relative flex h-full">
+            <Sidebar mobile onNavigate={() => setMobileMenuOpen(false)} />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute top-2.5 right-2.5 h-7 w-7 inline-flex items-center justify-center rounded-md bg-background/80 border border-border"
+              aria-label="Close navigation"
+            >
+              <IconX className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

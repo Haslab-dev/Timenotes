@@ -13,6 +13,9 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
     "cf:deploy": "bun run build && npx wrangler pages deploy --branch production",
     "cf:deploy:scheduler": "npx wrangler deploy --config workers/email-scheduler/wrangler.jsonc",
+    "cf:deploy:mcp": "npx wrangler deploy --config workers/mcp-server/wrangler.jsonc",
+    "db:migrate:turso-to-d1": "bun run scripts/migrate-turso-to-d1.ts",
+    "test": "bun test",
     "prepare": "husky"
   },
   "dependencies": {
