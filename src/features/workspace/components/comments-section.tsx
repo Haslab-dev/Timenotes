@@ -75,9 +75,7 @@ export function CommentsSection({ entityType, entityId, compact = false }: Comme
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      deleteComment.mutate({ id: c.id, entityType, entityId })
-                    }
+                    onClick={() => deleteComment.mutate({ id: c.id, entityType, entityId })}
                     className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"
                     title="Delete comment"
                   >

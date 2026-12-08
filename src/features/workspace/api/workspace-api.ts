@@ -255,7 +255,10 @@ export const workspaceApi = {
   },
 
   // Documents
-  async listDocuments(params?: { projectId?: string; docType?: DocumentType }): Promise<WorkspaceDocument[]> {
+  async listDocuments(params?: {
+    projectId?: string
+    docType?: DocumentType
+  }): Promise<WorkspaceDocument[]> {
     const search = new URLSearchParams()
     if (params?.projectId) search.set('projectId', params.projectId)
     if (params?.docType) search.set('docType', params.docType)
@@ -381,7 +384,10 @@ export const workspaceApi = {
       mcpVisibility: McpVisibility
     }>
   ): Promise<Issue> {
-    const res = await d1Api.patch<{ issue: RawIssueRow }>(`/issues/${encodeURIComponent(idOrKey)}`, input)
+    const res = await d1Api.patch<{ issue: RawIssueRow }>(
+      `/issues/${encodeURIComponent(idOrKey)}`,
+      input
+    )
     return mapIssue(res.issue)
   },
 
@@ -469,7 +475,10 @@ export const workspaceApi = {
   },
 
   // Comments
-  async listComments(entityType: 'issue' | 'document', entityId: string): Promise<WorkspaceComment[]> {
+  async listComments(
+    entityType: 'issue' | 'document',
+    entityId: string
+  ): Promise<WorkspaceComment[]> {
     const res = await d1Api.get<{
       comments: Array<{
         id: string

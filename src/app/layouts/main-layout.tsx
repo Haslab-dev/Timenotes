@@ -99,10 +99,7 @@ export function MainLayout() {
               >
                 <IconMenu2 className="h-4 w-4" />
               </Button>
-              <div
-                onClick={() => navigate('/')}
-                className="flex items-center gap-2 cursor-pointer"
-              >
+              <div onClick={() => navigate('/')} className="flex items-center gap-2 cursor-pointer">
                 <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground text-background text-xs font-bold">
                   T
                 </div>

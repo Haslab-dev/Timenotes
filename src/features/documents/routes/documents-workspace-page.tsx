@@ -105,14 +105,11 @@ export function DocumentsWorkspacePage() {
     )
   }, [activeDoc, allIssues, content])
 
-  const handleEditorChange = useCallback(
-    (payload: { blocksJson: string; markdown: string }) => {
-      setBlocksJson(payload.blocksJson)
-      setContent(payload.markdown)
-      setSaveState('idle')
-    },
-    []
-  )
+  const handleEditorChange = useCallback((payload: { blocksJson: string; markdown: string }) => {
+    setBlocksJson(payload.blocksJson)
+    setContent(payload.markdown)
+    setSaveState('idle')
+  }, [])
 
   const handleSave = async () => {
     if (!activeDoc) return
@@ -223,9 +220,7 @@ export function DocumentsWorkspacePage() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() =>
-              setMcpVisibility((v) => (v === 'private' ? 'mcp_enabled' : 'private'))
-            }
+            onClick={() => setMcpVisibility((v) => (v === 'private' ? 'mcp_enabled' : 'private'))}
             className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border text-[11px] font-medium hover:bg-secondary/60"
           >
             {mcpVisibility === 'mcp_enabled' ? (
@@ -241,7 +236,12 @@ export function DocumentsWorkspacePage() {
             )}
           </button>
 
-          <Button size="sm" className="h-7 px-3 text-xs" onClick={handleSave} disabled={saveState === 'saving'}>
+          <Button
+            size="sm"
+            className="h-7 px-3 text-xs"
+            onClick={handleSave}
+            disabled={saveState === 'saving'}
+          >
             {saveState === 'saving' ? (
               'Saving…'
             ) : saveState === 'saved' ? (
@@ -327,120 +327,120 @@ export function DocumentsWorkspacePage() {
               : 'hidden xl:flex xl:w-68 xl:bg-card/40',
           ].join(' ')}
         >
-            <div className="space-y-3">
-              <div className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
-                Details
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">Space</span>
-                  <select
-                    value={projectId}
-                    onChange={(e) => {
-                      setProjectId(e.target.value)
-                      setSaveState('idle')
-                    }}
-                    className="h-7 rounded border border-border bg-background px-1.5 text-xs max-w-[140px]"
-                  >
-                    <option value="">Personal</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">Type</span>
-                  <select
-                    value={docType}
-                    onChange={(e) => {
-                      setDocType(e.target.value as DocumentType)
-                      setSaveState('idle')
-                    }}
-                    className="h-7 rounded border border-border bg-background px-1.5 text-xs"
-                  >
-                    {(Object.keys(DOC_TYPE_LABELS) as DocumentType[]).map((t) => (
-                      <option key={t} value={t}>
-                        {DOC_TYPE_LABELS[t]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">AI Access</span>
-                  <span className="font-medium">
-                    {mcpVisibility === 'mcp_enabled' ? 'MCP Enabled' : 'Private'}
-                  </span>
-                </div>
-              </div>
+          <div className="space-y-3">
+            <div className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
+              Details
             </div>
 
-            <div className="space-y-2 border-t border-border pt-4">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
-                  Backlinks
-                </span>
-                <span className="text-muted-foreground">{backlinks.length}</span>
-              </div>
-              {backlinks.length === 0 ? (
-                <p className="text-muted-foreground">No backlinks yet.</p>
-              ) : (
-                <div className="space-y-1">
-                  {backlinks.map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => navigate(`/docs/${b.id}`)}
-                      className="w-full text-left flex items-center gap-1.5 rounded px-2 py-1 hover:bg-secondary/60 truncate"
-                    >
-                      <IconFileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      <span className="truncate">{b.title}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2 border-t border-border pt-4">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
-                  Tasks
-                </span>
-                <span className="text-muted-foreground">{mentionedIssues.length}</span>
-              </div>
-
-              {mentionedIssues.slice(0, 5).map((iss) => (
-                <button
-                  key={iss.id}
-                  type="button"
-                  onClick={() => navigate(`/issues?open=${iss.issueKey}`)}
-                  className="w-full text-left flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-secondary/60"
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Space</span>
+                <select
+                  value={projectId}
+                  onChange={(e) => {
+                    setProjectId(e.target.value)
+                    setSaveState('idle')
+                  }}
+                  className="h-7 rounded border border-border bg-background px-1.5 text-xs max-w-[140px]"
                 >
-                  <span className="truncate">{iss.title}</span>
-                  <span className="font-mono text-[10px] text-muted-foreground shrink-0">
-                    {iss.issueKey}
-                  </span>
-                </button>
-              ))}
+                  <option value="">Personal</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">Type</span>
+                <select
+                  value={docType}
+                  onChange={(e) => {
+                    setDocType(e.target.value as DocumentType)
+                    setSaveState('idle')
+                  }}
+                  className="h-7 rounded border border-border bg-background px-1.5 text-xs"
+                >
+                  {(Object.keys(DOC_TYPE_LABELS) as DocumentType[]).map((t) => (
+                    <option key={t} value={t}>
+                      {DOC_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">AI Access</span>
+                <span className="font-medium">
+                  {mcpVisibility === 'mcp_enabled' ? 'MCP Enabled' : 'Private'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
+                Backlinks
+              </span>
+              <span className="text-muted-foreground">{backlinks.length}</span>
+            </div>
+            {backlinks.length === 0 ? (
+              <p className="text-muted-foreground">No backlinks yet.</p>
+            ) : (
+              <div className="space-y-1">
+                {backlinks.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => navigate(`/docs/${b.id}`)}
+                    className="w-full text-left flex items-center gap-1.5 rounded px-2 py-1 hover:bg-secondary/60 truncate"
+                  >
+                    <IconFileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{b.title}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2 border-t border-border pt-4">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
+                Tasks
+              </span>
+              <span className="text-muted-foreground">{mentionedIssues.length}</span>
+            </div>
+
+            {mentionedIssues.slice(0, 5).map((iss) => (
               <button
+                key={iss.id}
                 type="button"
-                onClick={handleCreateIssueFromPage}
-                className="w-full text-left flex items-center gap-1.5 rounded px-2 py-1.5 text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                onClick={() => navigate(`/issues?open=${iss.issueKey}`)}
+                className="w-full text-left flex items-center justify-between gap-2 rounded px-2 py-1 hover:bg-secondary/60"
               >
-                <IconPlus className="h-3.5 w-3.5" />
-                <span>New task from this page</span>
+                <span className="truncate">{iss.title}</span>
+                <span className="font-mono text-[10px] text-muted-foreground shrink-0">
+                  {iss.issueKey}
+                </span>
               </button>
-            </div>
+            ))}
 
-            <div className="border-t border-border pt-4">
-              <CommentsSection entityType="document" entityId={activeDoc.id} compact />
-            </div>
-          </aside>
+            <button
+              type="button"
+              onClick={handleCreateIssueFromPage}
+              className="w-full text-left flex items-center gap-1.5 rounded px-2 py-1.5 text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            >
+              <IconPlus className="h-3.5 w-3.5" />
+              <span>New task from this page</span>
+            </button>
+          </div>
+
+          <div className="border-t border-border pt-4">
+            <CommentsSection entityType="document" entityId={activeDoc.id} compact />
+          </div>
+        </aside>
       </div>
     </div>
   )

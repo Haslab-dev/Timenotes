@@ -140,7 +140,9 @@ export function IssuesPage() {
               onClick={() => setView('list')}
               className={[
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                view === 'list' ? 'bg-background shadow-2xs text-foreground' : 'text-muted-foreground',
+                view === 'list'
+                  ? 'bg-background shadow-2xs text-foreground'
+                  : 'text-muted-foreground',
               ].join(' ')}
             >
               <IconList className="h-3.5 w-3.5" />
@@ -151,7 +153,9 @@ export function IssuesPage() {
               onClick={() => setView('board')}
               className={[
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                view === 'board' ? 'bg-background shadow-2xs text-foreground' : 'text-muted-foreground',
+                view === 'board'
+                  ? 'bg-background shadow-2xs text-foreground'
+                  : 'text-muted-foreground',
               ].join(' ')}
             >
               <IconLayoutKanban className="h-3.5 w-3.5" />
@@ -162,7 +166,9 @@ export function IssuesPage() {
               onClick={() => setView('calendar')}
               className={[
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors',
-                view === 'calendar' ? 'bg-background shadow-2xs text-foreground' : 'text-muted-foreground',
+                view === 'calendar'
+                  ? 'bg-background shadow-2xs text-foreground'
+                  : 'text-muted-foreground',
               ].join(' ')}
             >
               <IconCalendar className="h-3.5 w-3.5" />
@@ -371,10 +377,7 @@ export function IssuesPage() {
         )}
       </div>
 
-      <IssueDetailDrawer
-        issueKey={selectedIssueKey}
-        onClose={() => setSelectedIssueKey(null)}
-      />
+      <IssueDetailDrawer issueKey={selectedIssueKey} onClose={() => setSelectedIssueKey(null)} />
     </div>
   )
 }

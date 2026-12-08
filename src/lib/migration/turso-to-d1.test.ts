@@ -144,7 +144,15 @@ describe('turso-to-d1 migration', () => {
           updated_at: '2026-01-05T10:30:00Z',
         },
       ],
-      tags: [{ id: 'tag1', user_id: 'u1', name: 'infra', color: '#1e3a8a', created_at: '2026-01-01T00:00:00Z' }],
+      tags: [
+        {
+          id: 'tag1',
+          user_id: 'u1',
+          name: 'infra',
+          color: '#1e3a8a',
+          created_at: '2026-01-01T00:00:00Z',
+        },
+      ],
       time_entry_tags: [{ time_entry_id: 'te1', tag_name: 'infra', user_id: 'u1' }],
       note_tags: [{ note_id: 'n1', tag_name: 'infra', user_id: 'u1' }],
     }

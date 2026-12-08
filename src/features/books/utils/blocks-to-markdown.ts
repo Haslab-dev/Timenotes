@@ -100,7 +100,10 @@ export function extractReadableMarkdown(content: string, blocksJson?: string): s
     try {
       const parsed = JSON.parse(candidate) as BlockNode[]
       if (Array.isArray(parsed)) {
-        return parsed.map((b) => renderBlock(b)).filter(Boolean).join('\n\n')
+        return parsed
+          .map((b) => renderBlock(b))
+          .filter(Boolean)
+          .join('\n\n')
       }
     } catch {
       // fall through to raw content

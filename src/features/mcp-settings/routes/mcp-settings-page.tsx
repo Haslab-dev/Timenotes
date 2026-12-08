@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { IconKey, IconLock, IconPlus, IconShieldCheck, IconTrash, IconWorld } from '@tabler/icons-react'
+import {
+  IconKey,
+  IconLock,
+  IconPlus,
+  IconShieldCheck,
+  IconTrash,
+  IconWorld,
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -26,9 +33,7 @@ export function McpSettingsPage() {
   const [newlyCreatedToken, setNewlyCreatedToken] = useState<string | null>(null)
 
   const toggleScope = (scope: McpTokenScope) => {
-    setScopes((prev) =>
-      prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope]
-    )
+    setScopes((prev) => (prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope]))
   }
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -55,7 +60,10 @@ export function McpSettingsPage() {
       </div>
 
       {/* Create Scoped PAT */}
-      <form onSubmit={handleCreate} className="rounded-lg border border-border bg-card p-5 space-y-4">
+      <form
+        onSubmit={handleCreate}
+        className="rounded-lg border border-border bg-card p-5 space-y-4"
+      >
         <div className="flex items-center gap-2 text-sm font-semibold">
           <IconKey className="h-4 w-4 text-primary" />
           New Scoped Personal Access Token

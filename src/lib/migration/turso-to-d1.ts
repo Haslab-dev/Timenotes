@@ -215,7 +215,7 @@ export function sqlLiteral(value: string | number | null | undefined): string {
 export function buildD1MigrationSql(dump: LegacyDump): { sql: string; stats: D1MigrationStats } {
   const statements: string[] = [
     '-- Non-destructive TimeNotes Turso -> D1 migration output',
-    '-- All migrated projects and documents default to mcp_visibility = \'private\' for credential safety.',
+    "-- All migrated projects and documents default to mcp_visibility = 'private' for credential safety.",
   ]
 
   // 1. Users

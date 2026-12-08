@@ -219,9 +219,7 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                     variant="secondary"
                     className="h-7 px-2.5 text-xs"
                     disabled={Boolean(activeTimer)}
-                    onClick={() =>
-                      startTimer(issue.projectId, `${issue.issueKey}: ${issue.title}`)
-                    }
+                    onClick={() => startTimer(issue.projectId, `${issue.issueKey}: ${issue.title}`)}
                   >
                     <IconPlayerPlay className="h-3 w-3 mr-1" />
                     {activeTimer ? 'Running' : 'Start Timer'}
@@ -260,7 +258,12 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                       </option>
                     ))}
                   </select>
-                  <Button size="sm" variant="outline" onClick={handleLinkDoc} disabled={!selectedDocId}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleLinkDoc}
+                    disabled={!selectedDocId}
+                  >
                     <IconLink className="h-3.5 w-3.5 mr-1" />
                     Link
                   </Button>
@@ -302,7 +305,10 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
               </div>
 
               {issue.projectId ? (
-                <form onSubmit={handleLogWork} className="rounded-lg border border-border bg-card p-3 space-y-2">
+                <form
+                  onSubmit={handleLogWork}
+                  className="rounded-lg border border-border bg-card p-3 space-y-2"
+                >
                   <div className="text-xs font-medium flex items-center gap-1.5">
                     <IconClock className="h-3.5 w-3.5 text-muted-foreground" />
                     Log Work
@@ -324,7 +330,12 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                       placeholder="Work note…"
                     />
                   </div>
-                  <Button type="submit" size="sm" className="w-full h-7 text-xs" disabled={logWork.isPending}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    className="w-full h-7 text-xs"
+                    disabled={logWork.isPending}
+                  >
                     Record Worklog
                   </Button>
                 </form>
@@ -340,10 +351,10 @@ export function IssueDetailDrawer({ issueKey, onClose }: IssueDetailDrawerProps)
                 ) : (
                   worklogs.map((w) => (
                     <div key={w.id} className="text-xs space-y-0.5 border-l-2 border-border pl-3">
-                      <div className="font-medium text-foreground">
-                        Logged {w.duration}m
+                      <div className="font-medium text-foreground">Logged {w.duration}m</div>
+                      <div className="text-muted-foreground">
+                        {w.description || 'Focus session'}
                       </div>
-                      <div className="text-muted-foreground">{w.description || 'Focus session'}</div>
                       <div className="text-[10px] text-muted-foreground/80">
                         {w.startTime.toLocaleString()}
                       </div>

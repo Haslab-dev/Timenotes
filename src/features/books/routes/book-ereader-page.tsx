@@ -33,32 +33,33 @@ interface ReaderPrefs {
   fontSize: number
 }
 
-const THEME_STYLES: Record<ReaderTheme, { bg: string; page: string; text: string; label: string }> = {
-  paper: {
-    bg: 'bg-[#F3EFE6]',
-    page: 'bg-[#FAF7F0] border-[#E5DEC9]',
-    text: 'text-[#2B2620]',
-    label: 'Paper',
-  },
-  sepia: {
-    bg: 'bg-[#EADEC9]',
-    page: 'bg-[#F4ECD8] border-[#D9C8A9]',
-    text: 'text-[#433422]',
-    label: 'Sepia',
-  },
-  light: {
-    bg: 'bg-zinc-100',
-    page: 'bg-white border-zinc-200',
-    text: 'text-zinc-900',
-    label: 'Light',
-  },
-  dark: {
-    bg: 'bg-[#0E0E10]',
-    page: 'bg-[#18181B] border-zinc-800',
-    text: 'text-zinc-200',
-    label: 'Dark',
-  },
-}
+const THEME_STYLES: Record<ReaderTheme, { bg: string; page: string; text: string; label: string }> =
+  {
+    paper: {
+      bg: 'bg-[#F3EFE6]',
+      page: 'bg-[#FAF7F0] border-[#E5DEC9]',
+      text: 'text-[#2B2620]',
+      label: 'Paper',
+    },
+    sepia: {
+      bg: 'bg-[#EADEC9]',
+      page: 'bg-[#F4ECD8] border-[#D9C8A9]',
+      text: 'text-[#433422]',
+      label: 'Sepia',
+    },
+    light: {
+      bg: 'bg-zinc-100',
+      page: 'bg-white border-zinc-200',
+      text: 'text-zinc-900',
+      label: 'Light',
+    },
+    dark: {
+      bg: 'bg-[#0E0E10]',
+      page: 'bg-[#18181B] border-zinc-800',
+      text: 'text-zinc-200',
+      label: 'Dark',
+    },
+  }
 
 const PREFS_KEY = 'timenotes_ereader_prefs'
 
@@ -268,7 +269,9 @@ export function BookEReaderPage() {
   const progressPct = chapters.length > 0 ? ((safeIdx + 1) / chapters.length) * 100 : 100
 
   return (
-    <div className={`-mx-4 sm:-mx-8 -mt-6 min-h-[calc(100vh-3.5rem)] flex flex-col ${theme.bg} ${theme.text} transition-colors`}>
+    <div
+      className={`-mx-4 sm:-mx-8 -mt-6 min-h-[calc(100vh-3.5rem)] flex flex-col ${theme.bg} ${theme.text} transition-colors`}
+    >
       {/* Reading Progress Bar */}
       <div className="h-0.5 w-full bg-black/10 dark:bg-white/10">
         <div
@@ -381,7 +384,9 @@ export function BookEReaderPage() {
                       className={[
                         'py-1.5 rounded-md text-xs border capitalize',
                         f === 'serif' ? 'font-serif' : 'font-sans',
-                        prefs.font === f ? 'border-primary bg-primary/10 font-semibold' : 'border-border',
+                        prefs.font === f
+                          ? 'border-primary bg-primary/10 font-semibold'
+                          : 'border-border',
                       ].join(' ')}
                     >
                       {f}
@@ -398,14 +403,18 @@ export function BookEReaderPage() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.max(15, p.fontSize - 1) }))}
+                    onClick={() =>
+                      setPrefs((p) => ({ ...p, fontSize: Math.max(15, p.fontSize - 1) }))
+                    }
                     className="flex-1 py-1 rounded border border-border text-xs font-medium hover:bg-secondary"
                   >
                     A-
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPrefs((p) => ({ ...p, fontSize: Math.min(22, p.fontSize + 1) }))}
+                    onClick={() =>
+                      setPrefs((p) => ({ ...p, fontSize: Math.min(22, p.fontSize + 1) }))
+                    }
                     className="flex-1 py-1 rounded border border-border text-xs font-medium hover:bg-secondary"
                   >
                     A+
@@ -552,7 +561,12 @@ export function BookEReaderPage() {
               </button>
             </div>
 
-            <Button size="sm" variant="outline" className="w-full shrink-0" onClick={handleAddChapter}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full shrink-0"
+              onClick={handleAddChapter}
+            >
               <IconPlus className="h-4 w-4 mr-1.5" />
               Add Chapter
             </Button>

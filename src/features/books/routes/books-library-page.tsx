@@ -3,7 +3,11 @@ import { useNavigate } from 'react-router'
 import { IconBook, IconBook2, IconChevronRight, IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useCreateDocument, useDocuments, useSpaceProjects } from '@/features/workspace/hooks/use-workspace'
+import {
+  useCreateDocument,
+  useDocuments,
+  useSpaceProjects,
+} from '@/features/workspace/hooks/use-workspace'
 
 export function BooksLibraryPage() {
   const navigate = useNavigate()
@@ -15,10 +19,7 @@ export function BooksLibraryPage() {
   const [newProjectId, setNewProjectId] = useState('')
   const [showCreate, setShowCreate] = useState(false)
 
-  const books = useMemo(
-    () => allDocs.filter((d) => d.docType === 'book'),
-    [allDocs]
-  )
+  const books = useMemo(() => allDocs.filter((d) => d.docType === 'book'), [allDocs])
 
   const chapterCountByBook = useMemo(() => {
     const counts = new Map<string, number>()
@@ -30,10 +31,7 @@ export function BooksLibraryPage() {
     return counts
   }, [allDocs])
 
-  const projectById = useMemo(
-    () => new Map(projects.map((p) => [p.id, p])),
-    [projects]
-  )
+  const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects])
 
   const handleCreateBook = async (e: React.FormEvent) => {
     e.preventDefault()

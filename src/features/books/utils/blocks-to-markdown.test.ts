@@ -12,7 +12,11 @@ describe('E-Reader blocks-to-markdown converter', () => {
           { type: 'text', text: 'world', styles: { bold: true } },
         ],
       },
-      { type: 'checkListItem', props: { checked: true }, content: [{ type: 'text', text: 'Done' }] },
+      {
+        type: 'checkListItem',
+        props: { checked: true },
+        content: [{ type: 'text', text: 'Done' }],
+      },
     ])
 
     const md = extractReadableMarkdown(blocks, blocks)

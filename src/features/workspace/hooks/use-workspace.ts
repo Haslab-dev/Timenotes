@@ -129,7 +129,11 @@ export function useDeleteDocument() {
   })
 }
 
-export function useIssues(params?: { projectId?: string; status?: IssueStatus; priority?: IssuePriority }) {
+export function useIssues(params?: {
+  projectId?: string
+  status?: IssueStatus
+  priority?: IssuePriority
+}) {
   return useQuery({
     queryKey: workspaceKeys.issues(params),
     queryFn: () => workspaceApi.listIssues(params),
