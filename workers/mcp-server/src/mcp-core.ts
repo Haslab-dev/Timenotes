@@ -441,11 +441,21 @@ export async function handleMcpJsonRpc(
   return { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${rpc.method}` } }
 }
 
-function normalizeProjectKey(raw?: unknown): string | undefined {
+async function resolveProjectKey(env: Env, userId: string, raw?: unknown): Promise<string | undefined> {
   if (!raw) return undefined
-  const key = String(raw).trim().toUpperCase()
-  if (!key || key === 'PERSONAL' || key === 'PERS') return undefined
-  return key
+  const input = String(raw).trim()
+  const upper = input.toUpperCase()
+  if (!upper || upper === 'PERSONAL' || upper === 'PERS') return undefined
+  // Match by exact project_key OR by full project name (case/space tolerant)
+  const row = await env.DB.prepare(
+    `SELECT project_key FROM projects
+     WHERE user_id = ? AND mcp_visibility = 'mcp_enabled'
+       AND (UPPER(project_key) = ? OR UPPER(TRIM(name)) = ? OR REPLACE(UPPER(TRIM(name)), ' ', '') = ?)
+     LIMIT 1`
+  )
+    .bind(userId, upper, upper, upper)
+    .first<{ project_key: string }>()
+  return row?.project_key
 }
 
 async function executeMcpTool(
@@ -456,7 +466,7 @@ async function executeMcpTool(
 ): Promise<unknown> {
   if (toolName === 'timenotes_search_knowledge') {
     const query = String(args.query ?? '')
-    const projectKey = args.project_key ? String(args.project_key).toUpperCase() : undefined
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -480,7 +490,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_list_documents') {
-    const projectKey = normalizeProjectKey(args.project_key)
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -586,7 +596,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_list_schedule') {
-    const projectKey = args.project_key ? String(args.project_key).toUpperCase() : undefined
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -618,7 +628,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_list_issues') {
-    const projectKey = args.project_key ? String(args.project_key).toUpperCase() : undefined
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -671,7 +681,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_create_issue') {
-    const projectKey = String(args.project_key ?? '').toUpperCase()
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (!isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -722,7 +732,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_upsert_knowledge_doc') {
-    const projectKey = normalizeProjectKey(args.project_key)
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -791,7 +801,7 @@ async function executeMcpTool(
   }
 
   if (toolName === 'timenotes_list_worklogs') {
-    const projectKey = normalizeProjectKey(args.project_key)
+    const projectKey = await resolveProjectKey(env, token.userId, args.project_key)
     if (projectKey && !isProjectAllowed(token, projectKey)) {
       throw new Error(`Access denied for project ${projectKey}`)
     }
@@ -852,7 +862,7 @@ async function executeMcpTool(
   if (toolName === 'timenotes_log_work') {
     const minutes = Math.max(1, Math.round(Number(args.duration_minutes ?? 15)))
     const issueKey = args.issue_key ? String(args.issue_key).toUpperCase() : undefined
-    const explicitProjectKey = normalizeProjectKey(args.project_key)
+    const explicitProjectKey = await resolveProjectKey(env, token.userId, args.project_key)
     const docKey = args.doc_key ? String(args.doc_key).toUpperCase() : undefined
 
     let projectId: string | null = null
